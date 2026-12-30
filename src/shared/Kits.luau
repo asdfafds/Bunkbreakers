@@ -6,7 +6,7 @@ local Kits: { [string]: Kit } = {
 	bulwark = {
 		Name = "Bulwark",
 		Ability = "Rampart",
-		Description = "Raise a wool wall in front of you.",
+		Description = "Raise a clay wall in front of you.",
 		Cooldown = 18,
 	},
 	gust = {

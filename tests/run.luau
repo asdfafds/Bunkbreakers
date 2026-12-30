@@ -2,6 +2,7 @@
 -- Rules tests. Run with: lune run tests/run
 local process = require("@lune/process")
 local BlockWorld = require("../src/shared/Rules/BlockWorld")
+local Breaking = require("../src/shared/Rules/Breaking")
 local Combat = require("../src/shared/Rules/Combat")
 local Config = require("../src/shared/Config")
 local Generator = require("../src/shared/Rules/Generator")
@@ -22,6 +23,11 @@ local function test(name: string, body: () -> ())
 end
 local function eq(actual: any, expected: any, label: string?)
 	if actual ~= expected then
+		error(`{label or "value"}: expected {expected}, got {actual}`, 2)
+	end
+end
+local function near(actual: number, expected: number, label: string?)
+	if math.abs(actual - expected) > 1e-6 then
 		error(`{label or "value"}: expected {expected}, got {actual}`, 2)
 	end
 end
@@ -74,29 +80,29 @@ test("a covered bed cannot be hit through its cover", function()
 	local world = BlockWorld.new({ min = c(-5, 0, -5), max = c(5, 5, 5) })
 	world:set({ c(0, 1, 0) }, "bed", "Red", 20)
 	eq(world:isExposedTo(c(0, 1, 0), c(4, 1, 0)), true)
-	world:set({ c(1, 1, 0) }, "wool", "Red", 20)
+	world:set({ c(1, 1, 0) }, "clay", "Red", 20)
 	eq(world:isExposedTo(c(0, 1, 0), c(4, 1, 0)), false)
 end)
 
 test("shop charges once, refuses bad buys and never goes negative", function()
 	local inv, upgrades = Inventory.new(), Shop.newUpgrades()
-	eq(Shop.buy("wool", inv, upgrades), false)
+	eq(Shop.buy("clay", inv, upgrades), false)
 	eq(Shop.buy("nope", inv, upgrades), false)
-	inv.resources.iron = 68
+	inv.resources.silver = 52
 	eq(Shop.buy("sword2", inv, upgrades), true)
-	eq(inv.resources.iron, 8)
+	eq(inv.resources.silver, 12)
 	eq(Shop.buy("sword2", inv, upgrades), false)
-	eq(Shop.buy("wool", inv, upgrades), true)
-	eq(inv.blocks.wool, 32)
-	eq(inv.resources.iron, 0)
+	eq(Shop.buy("clay", inv, upgrades), true)
+	eq(inv.blocks.clay, 32)
+	eq(inv.resources.silver, 0)
 end)
 
 test("full stacks do not take payment", function()
 	local inv = Inventory.new()
-	inv.resources.iron = 100
-	inv.blocks.wool = Config.MaxStack
-	eq(Shop.buy("wool", inv, Shop.newUpgrades()), false)
-	eq(inv.resources.iron, 100)
+	inv.resources.silver = 100
+	inv.blocks.clay = Config.MaxStack
+	eq(Shop.buy("clay", inv, Shop.newUpgrades()), false)
+	eq(inv.resources.silver, 100)
 end)
 
 test("team upgrades get dearer, then max out", function()
@@ -112,7 +118,7 @@ end)
 test("every shop item can be bought", function()
 	for _, item in Shop.Items do
 		local inv = Inventory.new()
-		inv.resources = { iron = 999, diamond = 999, emerald = 999 }
+		inv.resources = { silver = 999, diamond = 999, red = 999 }
 		local ok, message = Shop.buy(item.Id, inv, Shop.newUpgrades())
 		eq(ok, true, `{item.Id} ({message})`)
 	end
@@ -120,17 +126,17 @@ end)
 
 test("death drops resources and blocks but keeps gear", function()
 	local inv = Inventory.new()
-	inv.resources.iron, inv.sword = 40, 3
+	inv.resources.silver, inv.sword = 40, 3
 	local killer = Inventory.new()
 	Inventory.addResources(killer, Inventory.dropOnDeath(inv))
-	eq(killer.resources.iron, 40)
-	eq(inv.resources.iron, 0)
-	eq(inv.blocks.wool, 0)
+	eq(killer.resources.silver, 40)
+	eq(inv.resources.silver, 0)
+	eq(inv.blocks.clay, 0)
 	eq(inv.sword, 3)
 end)
 
 test("generators keep time, stop at the cap and split fairly", function()
-	local gen = Generator.new("iron", 1, 5)
+	local gen = Generator.new("silver", 1, 5)
 	for _ = 1, 35 do
 		Generator.step(gen, 0.1, 1)
 	end
@@ -142,10 +148,80 @@ test("generators keep time, stop at the cap and split fairly", function()
 	eq(Generator.collect(gen, 0), 0)
 end)
 
+-- The owner's price list, written out by hand so that a slip in Config or Shop fails here.
+test("prices match the agreed list", function()
+	local expected = {
+		clay = "12 silver x16",
+		lumber = "40 silver x16",
+		brick = "80 silver x16",
+		steel = "100 silver x4",
+		bedrock = "6 diamond x4",
+		sword2 = "40 silver",
+		sword3 = "120 silver",
+		sword4 = "10 diamond",
+		sword5 = "20 red",
+		armor2 = "60 silver",
+		armor3 = "200 silver",
+		armor4 = "16 diamond",
+		armor5 = "35 red",
+		bow = "180 silver",
+		crossbow = "10 diamond",
+		arrows = "50 silver x8",
+		shovel = "30 silver",
+		axe = "40 silver",
+		pickaxe = "40 silver",
+		diamondPickaxe = "8 diamond",
+		hammer = "150 silver",
+		apple = "50 silver x1",
+		tnt = "100 silver x1",
+		fireball = "120 silver x1",
+		speed = "4 diamond x1",
+		pearl = "3 red x1",
+	}
+	for id, text in expected do
+		local item = assert(Shop.ById[id], id)
+		eq(`{item.Cost} {item.Currency}` .. (if item.Count then ` x{item.Count}` else ""), text, id)
+	end
+	eq(table.concat(Config.Combat.SwordDamage, ","), "15,20,27,36,45")
+	eq(table.concat(Config.Combat.ArmorReduction, ","), "0.05,0.18,0.3,0.43,0.55")
+end)
+
+test("the right tool is needed, and helps", function()
+	local none, all = Inventory.new().owned, Inventory.new().owned
+	for id in all do
+		all[id] = true
+	end
+	for _, kind in { "clay", "lumber", "brick" } do
+		local hand = Breaking.power(none, kind)
+		assert(hand > 0 and Breaking.power(all, kind) > hand, kind)
+	end
+	eq((Breaking.power(none, "steel")), 0)
+	local pick = Inventory.new().owned
+	pick.pickaxe = true
+	assert(Breaking.power(pick, "steel") > 0)
+	eq((Breaking.power(pick, "bedrock")), 0)
+	eq(select(2, Breaking.power(all, "bedrock")), "diamondPickaxe")
+	assert(Breaking.power(none, "bed") > 0)
+	eq((Breaking.power(all, "map")), 0)
+end)
+
+test("the red diamond generator gets 3 seconds quicker every 2 minutes", function()
+	local info = Config.Generators.red
+	eq(Generator.intervalAt(info, 0), 40)
+	eq(Generator.intervalAt(info, 119.9), 40)
+	eq(Generator.intervalAt(info, 120), 37)
+	eq(Generator.intervalAt(info, 600), 25)
+	eq(Generator.intervalAt(info, 1e9), info.MinInterval)
+	eq(Generator.intervalAt(Config.Generators.silver, 600), 1)
+end)
+
 test("combat damage and reach", function()
-	eq(Combat.damage(1, 0, 0), 18)
-	assert(Combat.damage(4, 2, 0) < 100, "nothing should kill in one hit")
-	assert(Combat.damage(1, 0, 3) < Combat.damage(1, 0, 0))
+	near(Combat.damage(15, 0, 1), 14.25)
+	near(Combat.damage(45, 2, 5), 45 * 1.2 * 0.45)
+	assert(Combat.damage(45, 2, 1) < 100, "nothing should kill in one hit")
+	near(Combat.damage(22, 0, 3, 0.15), 22 * 0.7, "hammer gets no bonus against silver")
+	near(Combat.damage(22, 0, 4, 0.15), 22 * 1.15 * 0.57, "hammer bonus against diamond")
+	near(Combat.damage(22, 0, 5, 0.15), 22 * 1.15 * 0.45, "hammer bonus against red diamond")
 	local me = { X = 0, Y = 0, Z = 0 }
 	local forward = { X = 0, Y = 0, Z = 1 }
 	assert(Combat.reachTo(me, forward, { X = 0, Y = 0, Z = 10 }))
@@ -155,18 +231,18 @@ test("combat damage and reach", function()
 end)
 
 test("teams are dealt evenly and extras spectate", function()
-	local two = Match.assignTeams({ 1, 2 })
+	local two = Match.assignTeams({ 1, 2 }, 2)
 	assert(two[1] ~= two[2])
 	local many = {}
 	for i = 1, 11 do
 		many[i] = i
 	end
-	local assigned, sizes = Match.assignTeams(many), {}
+	local assigned, sizes = Match.assignTeams(many, 2), {}
 	for _, team in assigned do
 		sizes[team] = (sizes[team] or 0) + 1
 	end
 	for _, team in Config.Teams do
-		eq(sizes[team.Id], Config.Match.TeamSize)
+		eq(sizes[team.Id], 2)
 	end
 	eq(assigned[9], nil)
 end)
@@ -264,7 +340,7 @@ test("map: vents throw players higher than the tower", function()
 	assert(rise > 8 * Config.CellSize + 3, `only rises {rise} studs`)
 end)
 
-test("map: starting wool bridges to the middle", function()
+test("map: starting clay bridges to the middle", function()
 	local world = loadedMap()
 	local gap = 0
 	for z = 9, 23 do
@@ -273,7 +349,7 @@ test("map: starting wool bridges to the middle", function()
 		end
 	end
 	eq(gap, 15)
-	assert(gap <= Inventory.new().blocks.wool, "starting wool should reach the middle")
+	assert(gap <= Inventory.new().blocks.clay, "starting clay should reach the middle")
 end)
 
 print(`{passed} passed, {failed} failed`)

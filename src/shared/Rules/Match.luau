@@ -39,11 +39,11 @@ function Match.new(): Match
 end
 
 -- Deals players out evenly. Anyone beyond the last free seat is left out and spectates.
-function Match.assignTeams(players: { number }): { [number]: string }
+function Match.assignTeams(players: { number }, teamSize: number): { [number]: string }
 	local result = {}
 	local teams = Config.Teams
 	for i, player in players do
-		if i > #teams * Config.Match.TeamSize then
+		if i > #teams * teamSize then
 			break
 		end
 		result[player] = teams[(i - 1) % #teams + 1].Id

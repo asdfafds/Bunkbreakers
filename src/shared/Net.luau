@@ -5,12 +5,21 @@ local RunService = game:GetService("RunService")
 
 local NAMES = {
 	-- client to server
-	"Swing", -- (aim: Vector3)
+	"Swing", -- (aim: Vector3, weapon: "sword" | "hammer")
 	"Place", -- (cell: Vector3, block: string)
 	"Break", -- (cell: Vector3)
 	"Buy", -- (itemId: string)
 	"UseAbility", -- (aim: Vector3)
 	"SelectKit", -- (kitId: string)
+	"Equip", -- (slotId: string) what the player is holding, for show
+	"Shoot", -- (bowId: string, aim: Vector3 unit)
+	"UseItem", -- (itemId: string, aim: Vector3 unit)
+	"GiveRed", -- (toUserId: number, count: number)
+	"VoteMode", -- (modeId: string)
+	"SetPractice", -- (kind: string) which practice activity to run
+	"GhostMove", -- (direction: Vector3)
+	"GhostPing", -- (targetId: number)
+	"GhostSpook", -- (targetId: number)
 	"Ready", -- () asks for the current state once the interface is listening
 	-- server to client
 	"Inventory",
@@ -18,6 +27,11 @@ local NAMES = {
 	"Notice", -- (text: string, color hex: string?)
 	"HitConfirmed", -- (damage: number)
 	"AbilityUsed", -- (cooldown: number)
+	"Effect", -- (name: string, data: any) one-off sights and sounds; see client/Effects.luau
+	"Votes", -- ({ [modeId]: number }, chosen: string)
+	"Practice", -- (state: any)
+	"GhostState", -- (state: any) ghost info for the ghost themself
+	"Alarm", -- (state: any) your island's alarm went off
 }
 
 local Net: { [string]: RemoteEvent } = {}

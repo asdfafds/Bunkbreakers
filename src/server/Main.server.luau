@@ -1,5 +1,7 @@
 --!strict
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local startFeatures = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Features"))
 local Actions = require(script.Parent.Actions)
 local Roster = require(script.Parent.Roster)
 local Round = require(script.Parent.Round)
@@ -10,6 +12,7 @@ end
 
 Round.run()
 Actions.listen()
+startFeatures(script.Parent:WaitForChild("Features"))
 
 local function onPlayerAdded(player: Player)
 	Roster.add(player)

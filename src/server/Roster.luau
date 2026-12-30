@@ -5,10 +5,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Inventory = require(Shared.Rules.Inventory)
 local Kits = require(Shared.Kits)
 local Net = require(Shared.Net)
+local Signals = require(script.Parent.Signals)
 
 export type State = {
 	inventory: Inventory.Inventory,
 	kit: string,
+	equipped: string, -- hotbar slot id, for show only
 	cooldowns: { [string]: number },
 	lastHitBy: number?,
 	lastHitAt: number,
@@ -22,6 +24,7 @@ function Roster.add(player: Player)
 	states[player] = {
 		inventory = Inventory.new(),
 		kit = Kits.Default,
+		equipped = "sword",
 		cooldowns = {},
 		lastHitBy = nil,
 		lastHitAt = 0,
@@ -42,6 +45,7 @@ function Roster.resetForMatch(player: Player)
 	if state then
 		state.inventory = Inventory.new()
 		state.cooldowns = {}
+		state.equipped = "sword"
 		state.lastHitBy = nil
 	end
 end
@@ -50,6 +54,7 @@ function Roster.sendInventory(player: Player)
 	local state = states[player]
 	if state then
 		Net.Inventory:FireClient(player, state.inventory, state.kit)
+		Signals.InventoryChanged.fire(player)
 	end
 end
 

@@ -5,10 +5,11 @@ export type Vec = { X: number, Y: number, Z: number }
 
 local Combat = {}
 
-function Combat.damage(swordTier: number, edgeLevel: number, armorTier: number): number
-	local base = Config.Combat.SwordDamage[swordTier]
+-- `bonusVsDiamond` is the hammer's extra share of damage against Diamond and Red Diamond armor.
+function Combat.damage(base: number, edgeLevel: number, armorTier: number, bonusVsDiamond: number?): number
 	local reduction = Config.Combat.ArmorReduction[armorTier] or 0
-	return base * (1 + edgeLevel * Config.Upgrades.edge.PerLevel) * (1 - reduction)
+	local bonus = if bonusVsDiamond and armorTier >= Config.Combat.DiamondArmorTier then bonusVsDiamond else 0
+	return base * (1 + bonus) * (1 + edgeLevel * Config.Upgrades.edge.PerLevel) * (1 - reduction)
 end
 
 -- How far away a target is if `aim` can hit it, or nil. Aim is judged on the horizontal plane.

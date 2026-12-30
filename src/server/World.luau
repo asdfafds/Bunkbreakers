@@ -6,6 +6,7 @@ local BlockWorld = require(Shared.Rules.BlockWorld)
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
 local Map = require(Shared.Maps.Updraft)
+local Signals = require(script.Parent.Signals)
 
 type Cell = BlockWorld.Cell
 
@@ -82,11 +83,10 @@ local function reserveColumn(cell: Cell, radius: number, height: number)
 	end
 end
 
-local RESOURCE_COLORS = {
-	iron = Color3.fromHex("D1D5DB"),
-	diamond = Color3.fromHex("67E8F9"),
-	emerald = Color3.fromHex("34D399"),
-}
+local RESOURCE_COLORS: { [string]: Color3 } = {}
+for id, info in Config.Resources :: { [string]: { Color: string } } do
+	RESOURCE_COLORS[id] = Color3.fromHex(info.Color)
+end
 
 -- A low pad that shows what a generator is holding.
 function World.addGenerator(resource: string, cell: Cell): TextLabel
@@ -193,6 +193,7 @@ function World.place(cell: Cell, block: string, team: string): boolean
 		return false
 	end
 	spawnParts(rules:set({ cell }, block, team, (Config.Blocks :: any)[block].Hp))
+	Signals.BlockPlaced.fire(cell, block, team)
 	return true
 end
 
@@ -201,9 +202,20 @@ function World.hit(cell: Cell, from: Vector3, power: number, team: string): (str
 	if not rules:isExposedTo(cell, Grid.toCellSpace(from)) then
 		return "blocked", nil
 	end
+	return World.damage(cell, power, team)
+end
+
+-- What is in a cell, if anything. Map ground counts, with kind "map".
+function World.at(cell: Cell): BlockWorld.Entry?
+	return rules:get(cell)
+end
+
+-- Damages a block without checking that it can be seen. Players go through World.hit instead.
+function World.damage(cell: Cell, power: number, team: string): (string, BlockWorld.Entry?)
 	local result, entry = rules:hit(cell, power, team)
 	if entry and result == "broken" then
 		removeParts(entry)
+		Signals.BlockBroken.fire(cell, entry.kind, entry.team)
 	elseif entry and result == "damaged" then
 		for _, entryCell in entry.cells do
 			local part = partsByKey[BlockWorld.key(entryCell)]
@@ -213,6 +225,26 @@ function World.hit(cell: Cell, from: Vector3, power: number, team: string): (str
 		end
 	end
 	return result, entry
+end
+
+-- Damages every placed block near a point, except beds and blocks of level 5. Damage fades with distance.
+function World.blast(center: Vector3, radiusCells: number, power: number, team: string)
+	local middle = Grid.toCell(center)
+	local reach = math.ceil(radiusCells)
+	for x = -reach, reach do
+		for y = -reach, reach do
+			for z = -reach, reach do
+				local distance = math.sqrt(x * x + y * y + z * z)
+				local cell = { x = middle.x + x, y = middle.y + y, z = middle.z + z }
+				local entry = rules:get(cell)
+				if distance <= radiusCells and entry and entry.breakable and entry.kind ~= "bed" then
+					if (Config.Blocks :: any)[entry.kind].Level < 5 then
+						World.damage(cell, power * (1 - distance / (radiusCells + 1)), team)
+					end
+				end
+			end
+		end
+	end
 end
 
 function World.removeBed(team: string)

@@ -16,22 +16,45 @@ export type MatchInfo = {
 	teams: { TeamInfo },
 	members: { [string]: { team: string, status: string } },
 	minPlayers: number,
+	mode: string,
 }
 
-local slots = { "sword", "pick" }
-for _, block in Config.BlockOrder do
-	table.insert(slots, block)
-end
-
 local State = {
-	Slots = slots,
-	slot = 1,
+	selected = "sword", -- a slot id from State.slots()
 	inventory = Inventory.new(),
 	kit = Kits.Default,
 	match = nil :: MatchInfo?,
 	abilityReadyAt = 0,
 	shopOpen = false,
 }
+
+local ITEM_ORDER = { "apple", "tnt", "fireball", "speed", "pearl" }
+
+-- The hotbar, left to right. Only what the player actually has, so it stays short.
+function State.slots(): { string }
+	local inv = State.inventory
+	local slots = { "sword", "tools" }
+	for _, id in { "hammer", "bow", "crossbow" } do
+		if inv.owned[id] then
+			table.insert(slots, id)
+		end
+	end
+	for _, id in Config.BlockOrder do
+		if inv.blocks[id] > 0 then
+			table.insert(slots, id)
+		end
+	end
+	for _, id in ITEM_ORDER do
+		if inv.items[id] > 0 then
+			table.insert(slots, id)
+		end
+	end
+	return slots
+end
+
+function State.isBlock(slot: string): boolean
+	return State.inventory.blocks[slot] ~= nil
+end
 
 function State.me(): { team: string, status: string }?
 	return if State.match then State.match.members[tostring(Players.LocalPlayer.UserId)] else nil

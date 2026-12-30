@@ -4,7 +4,6 @@ return {
 	CellSize = 3,
 
 	Match = {
-		TeamSize = 2,
 		MinPlayers = 2,
 		MinPlayersInStudio = 1, -- lets you test alone
 		CountdownSeconds = 15,
@@ -16,9 +15,24 @@ return {
 		HardEndAt = 15 * 60,
 	},
 
+	-- Players vote for one of these in the lobby. There are always four teams.
+	Modes = {
+		{ Id = "solos", Name = "Solos", TeamSize = 1 },
+		{ Id = "doubles", Name = "Doubles", TeamSize = 2 },
+		{ Id = "trios", Name = "Trios", TeamSize = 3 },
+		{ Id = "squads", Name = "Squads", TeamSize = 4 },
+		{ Id = "quints", Name = "Quints", TeamSize = 5 },
+	},
+	DefaultMode = "doubles",
+
 	Combat = {
-		SwordDamage = { 18, 25, 32, 42 },
-		ArmorReduction = { 0.15, 0.28, 0.4 }, -- tier 0 is no armor
+		SwordNames = { "Wood Sword", "Stone Sword", "Silver Sword", "Diamond Sword", "Red Diamond Sword" },
+		SwordDamage = { 15, 20, 27, 36, 45 },
+		HammerDamage = 22,
+		HammerDiamondBonus = 0.15, -- extra against Diamond and Red Diamond armor
+		DiamondArmorTier = 4, -- this tier and up count as diamond armor
+		ArmorNames = { "Cloth", "Leather", "Silver", "Diamond", "Red Diamond" },
+		ArmorReduction = { 0.05, 0.18, 0.3, 0.43, 0.55 },
 		SwingCooldown = 0.4,
 		Reach = 13,
 		MinAimDot = 0.35, -- how directly you must face the target
@@ -32,29 +46,88 @@ return {
 		Reach = 21,
 		PlaceCooldown = 0.08,
 		BreakCooldown = 0.25,
-		PickPower = { 10, 20, 34, 50 },
 	},
 
+	-- Level is the protection level shown in the shop. TNT cannot break level 5.
 	Blocks = {
-		wool = { Name = "Wool", Hp = 20, TeamColored = true, Color = "FFFFFF", Material = "Fabric" },
-		planks = { Name = "Planks", Hp = 60, TeamColored = false, Color = "A9743F", Material = "WoodPlanks" },
-		slate = { Name = "Slate", Hp = 160, TeamColored = false, Color = "4B5563", Material = "Slate" },
-		bed = { Name = "Bed", Hp = 60, TeamColored = true, Color = "FFFFFF", Material = "Fabric" },
+		clay = { Name = "Clay", Level = 1, Hp = 20, TeamColored = true, Color = "FFFFFF", Material = "Fabric" },
+		lumber = { Name = "Lumber", Level = 2, Hp = 60, TeamColored = false, Color = "A9743F", Material = "WoodPlanks" },
+		brick = { Name = "Brick", Level = 3, Hp = 120, TeamColored = false, Color = "9F4A3A", Material = "Brick" },
+		steel = {
+			Name = "Steel",
+			Level = 4,
+			Hp = 220,
+			TeamColored = false,
+			Color = "8A95A5",
+			Material = "DiamondPlate",
+		},
+		bedrock = { Name = "Bedrock", Level = 5, Hp = 500, TeamColored = false, Color = "2B2F3A", Material = "Slate" },
+		bed = { Name = "Bed", Level = 1, Hp = 60, TeamColored = true, Color = "FFFFFF", Material = "Fabric" },
 	},
-	BlockOrder = { "wool", "planks", "slate" },
+	BlockOrder = { "clay", "lumber", "brick", "steel", "bedrock" },
 	MaxStack = 128,
 
-	Generators = {
-		iron = { Interval = 1, Cap = 48 },
-		diamond = { Interval = 20, Cap = 4 },
-		emerald = { Interval = 35, Cap = 3 },
+	-- Damage per hit. The best tool a player owns is used automatically.
+	-- Bare hands manage the first three levels slowly; steel needs a pickaxe and bedrock a diamond pickaxe.
+	Break = {
+		HandPower = 5,
+		HandMaxLevel = 3,
+		BedPower = 12, -- any player, any tool
+		Tools = {
+			shovel = { Power = 20, Blocks = { "clay" } },
+			axe = { Power = 20, Blocks = { "lumber" } },
+			pickaxe = { Power = 30, Blocks = { "brick", "steel" } },
+			diamondPickaxe = { Power = 50, Blocks = { "brick", "steel", "bedrock" } },
+		},
 	},
-	GeneratorBoost = 1.5,
+
+	Bows = {
+		bow = { Damage = 20, Cooldown = 0.9, Speed = 170 },
+		crossbow = { Damage = 32, Cooldown = 2.4, Speed = 230 },
+	},
+	Items = {
+		apple = { Name = "Healing Apple", Heal = 30, Cooldown = 1.5 },
+		tnt = { Name = "TNT", FuseSeconds = 3, RadiusCells = 3, BlockPower = 130, Damage = 40, Cooldown = 0.5 },
+		fireball = { Name = "Fireball", Speed = 90, Radius = 11, Damage = 10, Knockback = 75, Cooldown = 1 },
+		speed = { Name = "Speed Potion", Multiplier = 1.3, Seconds = 20, Cooldown = 1 },
+		pearl = { Name = "Teleport Pearl", Speed = 120, Cooldown = 2 },
+	},
+
+	Resources = {
+		silver = { Name = "Silver", Color = "D1D5DB" },
+		diamond = { Name = "Diamond", Color = "67E8F9" },
+		red = { Name = "Red Diamond", Color = "F87171" },
+	},
+	ResourceOrder = { "silver", "diamond", "red" },
+	Generators = {
+		silver = { Interval = 1, Cap = 48 },
+		diamond = { Interval = 20, Cap = 4 },
+		-- One in the middle. Every ShortenEvery seconds of match time the interval drops by ShortenBy.
+		red = { Interval = 40, Cap = 3, ShortenBy = 3, ShortenEvery = 120, MinInterval = 10 },
+	},
+	GeneratorBoost = 1.5, -- silver and diamond only
 	PickupRadius = 7,
+	GiveRadius = 20, -- how close teammates must be to hand over red diamonds
 
 	Upgrades = {
 		edge = { Name = "Sharp Edges", PerLevel = 0.1, Costs = { 4, 8 } },
 		forge = { Name = "Better Forge", PerLevel = 0.5, Costs = { 3, 6 } },
+		alarm = { Name = "Bed Alarm", PerLevel = 1, Costs = { 2 } },
+	},
+	Alarm = { Cooldown = 12 },
+
+	Ghosts = {
+		Delay = 3,
+		Speed = 32,
+		PingSeconds = 3,
+		PingCooldown = 15,
+		PingRange = 60,
+		SpookCooldown = 30,
+		SpookRange = 25,
+		ShimmerRange = 30, -- enemies this close to a ghost see a faint shimmer
+		OrbSilver = 3,
+		OrbCount = 6,
+		OrbRespawnSeconds = 12,
 	},
 
 	ShopReach = 16,

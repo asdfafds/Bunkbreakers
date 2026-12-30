@@ -12,7 +12,16 @@ local State = require(script.Parent.State)
 
 type Cell = { x: number, y: number, z: number }
 
-local Controls = { changed = Instance.new("BindableEvent") }
+export type Handler = {
+	cooldown: number,
+	-- Return false if nothing happened, so the cooldown isn't spent. `screen` is a tapped point, or nil for the mouse.
+	use: (root: BasePart, screen: Vector2?) -> boolean?,
+}
+
+local Controls = {
+	changed = Instance.new("BindableEvent"),
+	handlers = {} :: { [string]: Handler }, -- by slot id; features add theirs with Controls.register
+}
 
 local player = Players.LocalPlayer
 local SIZE = Config.CellSize
@@ -59,9 +68,29 @@ local function inReach(cell: Cell, root: BasePart): boolean
 	return (Grid.toWorld(cell) - root.Position).Magnitude <= Config.Build.Reach
 end
 
+function Controls.register(slot: string, handler: Handler)
+	Controls.handlers[slot] = handler
+end
+
 local function cameraAim(): Vector3
 	local camera = workspace.CurrentCamera
 	return if camera then camera.CFrame.LookVector else Vector3.zAxis
+end
+
+-- Unit vector from the player towards whatever is under the pointer. Use this to aim projectiles.
+function Controls.aimFrom(origin: Vector3, screen: Vector2?): Vector3
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return Vector3.zAxis
+	end
+	local point = screen or UserInputService:GetMouseLocation()
+	local ray = camera:ViewportPointToRay(point.X, point.Y)
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { player.Character } :: { Instance }
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * 400, params)
+	local target = if hit then hit.Position else ray.Origin + ray.Direction * 400
+	local offset = target - origin
+	return if offset.Magnitude > 1e-3 then offset.Unit else ray.Direction
 end
 
 local function isFilled(cell: Cell): boolean
@@ -121,27 +150,44 @@ function Controls.use(screen: Vector2?)
 	if not root or not State.canAct() or State.shopOpen or os.clock() < nextUse then
 		return
 	end
-	local slot = State.Slots[State.slot]
-	if slot == "sword" then
-		nextUse = os.clock() + Config.Combat.SwingCooldown
-		Net.Swing:FireServer(cameraAim())
-	elseif slot == "pick" then
-		local cell = breakTarget(root, screen)
-		if cell then
-			nextUse = os.clock() + Config.Build.BreakCooldown
-			Net.Break:FireServer(asVector(cell))
+	local slot = State.selected
+	local handler = Controls.handlers[slot]
+	if handler then
+		if handler.use(root, screen) ~= false then
+			nextUse = os.clock() + handler.cooldown
 		end
-	elseif State.inventory.blocks[slot] > 0 then
+	elseif State.isBlock(slot) and State.inventory.blocks[slot] > 0 then
 		local cell = placeTarget(root, screen)
 		if cell then
 			nextUse = os.clock() + Config.Build.PlaceCooldown + 0.05
 			-- Count it as spent straight away; the server's reply corrects it if the block was refused.
 			State.inventory.blocks[slot] -= 1
+			Controls.keepSelectionValid()
 			Controls.changed:Fire()
 			Net.Place:FireServer(asVector(cell), slot)
 		end
 	end
 end
+
+for _, weapon in { "sword", "hammer" } do
+	Controls.register(weapon, {
+		cooldown = Config.Combat.SwingCooldown,
+		use = function()
+			Net.Swing:FireServer(cameraAim(), weapon)
+			return true
+		end,
+	})
+end
+Controls.register("tools", {
+	cooldown = Config.Build.BreakCooldown,
+	use = function(root, screen)
+		local cell = breakTarget(root, screen)
+		if cell then
+			Net.Break:FireServer(asVector(cell))
+		end
+		return cell ~= nil
+	end,
+})
 
 function Controls.ability()
 	if State.canAct() and os.clock() >= State.abilityReadyAt then
@@ -149,10 +195,32 @@ function Controls.ability()
 	end
 end
 
-function Controls.select(slot: number)
-	if State.Slots[slot] then
-		State.slot = slot
+function Controls.selectId(id: string)
+	if State.selected ~= id then
+		State.selected = id
+		Net.Equip:FireServer(id)
 		Controls.changed:Fire()
+	end
+end
+
+-- By position in the hotbar.
+function Controls.select(index: number)
+	local id = State.slots()[index]
+	if id then
+		Controls.selectId(id)
+	end
+end
+
+local function step(by: number)
+	local slots = State.slots()
+	local index = table.find(slots, State.selected) or 1
+	Controls.select((index - 1 + by) % #slots + 1)
+end
+
+-- Call after the inventory changes: falls back to the sword when the selected thing runs out.
+function Controls.keepSelectionValid()
+	if not table.find(State.slots(), State.selected) then
+		Controls.selectId("sword")
 	end
 end
 
@@ -162,6 +230,10 @@ local NUMBER_KEYS = {
 	[Enum.KeyCode.Three] = 3,
 	[Enum.KeyCode.Four] = 4,
 	[Enum.KeyCode.Five] = 5,
+	[Enum.KeyCode.Six] = 6,
+	[Enum.KeyCode.Seven] = 7,
+	[Enum.KeyCode.Eight] = 8,
+	[Enum.KeyCode.Nine] = 9,
 }
 
 function Controls.start()
@@ -174,9 +246,9 @@ function Controls.start()
 		elseif input.KeyCode == Enum.KeyCode.Q or input.KeyCode == Enum.KeyCode.ButtonL2 then
 			Controls.ability()
 		elseif input.KeyCode == Enum.KeyCode.ButtonR1 then
-			Controls.select(State.slot % #State.Slots + 1)
+			step(1)
 		elseif input.KeyCode == Enum.KeyCode.ButtonL1 then
-			Controls.select((State.slot - 2) % #State.Slots + 1)
+			step(-1)
 		elseif NUMBER_KEYS[input.KeyCode] then
 			Controls.select(NUMBER_KEYS[input.KeyCode])
 		end
@@ -198,19 +270,19 @@ function Controls.start()
 			Controls.use(nil)
 		end
 		local root = rootPart()
-		local slot = State.Slots[State.slot]
+		local slot = State.selected
 		local cell: Cell? = nil
-		if root and State.canAct() and not State.shopOpen and slot ~= "sword" then
-			if slot == "pick" then
+		if root and State.canAct() and not State.shopOpen then
+			if slot == "tools" then
 				cell = breakTarget(root, nil)
-			elseif State.inventory.blocks[slot] > 0 then
+			elseif State.isBlock(slot) and State.inventory.blocks[slot] > 0 then
 				cell = placeTarget(root, nil)
 			end
 		end
 		preview.Parent = if cell then workspace else nil
 		if cell then
 			preview.Position = Grid.toWorld(cell)
-			outline.Color3 = if slot == "pick" then Color3.fromHex("FCA5A5") else Color3.new(1, 1, 1)
+			outline.Color3 = if slot == "tools" then Color3.fromHex("FCA5A5") else Color3.new(1, 1, 1)
 		end
 	end)
 end

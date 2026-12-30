@@ -8,6 +8,18 @@ function Generator.new(resource: string, interval: number, cap: number): Generat
 	return { resource = resource, interval = interval, cap = cap, stored = 0, elapsed = 0 }
 end
 
+-- The red diamond generator gets quicker as the match goes on. Others have no ShortenBy and stay the same.
+function Generator.intervalAt(
+	info: { Interval: number, ShortenBy: number?, ShortenEvery: number?, MinInterval: number? },
+	matchSeconds: number
+): number
+	if not info.ShortenBy or not info.ShortenEvery then
+		return info.Interval
+	end
+	local shorter = info.Interval - math.floor(matchSeconds / info.ShortenEvery) * info.ShortenBy
+	return math.max(info.MinInterval or 1, shorter)
+end
+
 function Generator.step(gen: Generator, dt: number, rate: number)
 	if gen.stored >= gen.cap then
 		gen.elapsed = 0

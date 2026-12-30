@@ -4,7 +4,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local Net = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Net"))
+local startFeatures = require(ReplicatedStorage.Shared.Features)
 local Controls = require(script.Parent.Controls)
+local Effects = require(script.Parent.Effects)
 local Interface = require(script.Parent.Interface)
 local State = require(script.Parent.State)
 
@@ -13,6 +15,7 @@ StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 Net.Inventory.OnClientEvent:Connect(function(inventory, kit)
 	State.inventory = inventory
 	State.kit = kit
+	Controls.keepSelectionValid()
 	Interface.refresh()
 end)
 Net.MatchState.OnClientEvent:Connect(function(match)
@@ -28,6 +31,8 @@ Net.AbilityUsed.OnClientEvent:Connect(function(cooldown)
 	State.abilityReadyAt = os.clock() + cooldown
 end)
 
+Net.Effect.OnClientEvent:Connect(Effects.play)
+
 ProximityPromptService.PromptTriggered:Connect(function(prompt)
 	if prompt.Name == "ShopPrompt" then
 		Interface.setShopOpen(not State.shopOpen)
@@ -38,4 +43,5 @@ RunService.Heartbeat:Connect(Interface.refreshAbility)
 
 Interface.start()
 Controls.start()
+startFeatures(script.Parent:WaitForChild("Features"))
 Net.Ready:FireServer()

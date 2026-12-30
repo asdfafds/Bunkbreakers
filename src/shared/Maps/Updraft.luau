@@ -1,5 +1,5 @@
 --!strict
--- "Updraft": four bases around a tall tower. Wind vents at its foot launch players up to the emeralds.
+-- "Updraft": four bases around a tall tower. Wind vents at its foot launch players up to the red diamonds.
 -- One quarter is described here and rotated into place, so every team gets an identical base.
 local BlockWorld = require("../Rules/BlockWorld")
 local Config = require("../Config")
@@ -44,7 +44,7 @@ local quarter: { Box } = {
 }
 
 local bases: { Base } = {}
-local generators: { GeneratorSpot } = { { resource = "emerald", cell = c(0, 9, 0) } }
+local generators: { GeneratorSpot } = { { resource = "red", cell = c(0, 9, 0) } }
 local vents: { Cell } = {}
 
 for i, team in Config.Teams do

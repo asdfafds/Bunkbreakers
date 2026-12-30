@@ -34,7 +34,7 @@ return {
 					y = feet.y + y,
 					z = feet.z + fz * 2 + (if alongX then side else 0),
 				}
-				if World.place(cell, "wool", ctx.team) then
+				if World.place(cell, "clay", ctx.team) then
 					placed = true
 				end
 			end

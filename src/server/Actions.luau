@@ -1,10 +1,10 @@
 --!strict
 -- Everything a client can ask for. Clients only ever send intent; each request is checked from scratch
 -- against server-side positions, inventories and cooldowns.
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BlockWorld = require(Shared.Rules.BlockWorld)
+local Breaking = require(Shared.Rules.Breaking)
 local Combat = require(Shared.Rules.Combat)
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
@@ -13,8 +13,11 @@ local Map = require(Shared.Maps.Updraft)
 local Net = require(Shared.Net)
 local Shop = require(Shared.Rules.Shop)
 local Abilities = require(script.Parent.Abilities)
+local Damage = require(script.Parent.Damage)
 local Roster = require(script.Parent.Roster)
 local Round = require(script.Parent.Round)
+local Signals = require(script.Parent.Signals)
+local Targets = require(script.Parent.Targets)
 local World = require(script.Parent.World)
 
 local Actions = {}
@@ -40,12 +43,13 @@ local function cellFrom(value: unknown): BlockWorld.Cell?
 	return if BlockWorld.isCell(cell) then cell else nil
 end
 
-local function onSwing(player: Player, rawAim: unknown)
+local function onSwing(player: Player, rawAim: unknown, weapon: unknown)
 	local team, state, aim = Round.activeTeam(player), Roster.get(player), flatAim(rawAim)
 	local _, root = Roster.body(player)
 	if not (team and state and aim and root) then
 		return
 	end
+	local hammer = weapon == "hammer" and state.inventory.owned.hammer
 	if not Roster.tryUse(state, "swing", Config.Combat.SwingCooldown) then
 		return
 	end
@@ -55,41 +59,30 @@ local function onSwing(player: Player, rawAim: unknown)
 	walls.FilterType = Enum.RaycastFilterType.Include
 	walls.FilterDescendantsInstances = World.Folders
 
-	local best: Player?, bestDistance = nil, math.huge
-	for _, other in Players:GetPlayers() do
-		local otherTeam = Round.activeTeam(other)
-		local otherState = Roster.get(other)
-		local _, otherRoot = Roster.body(other)
-		if otherTeam and otherTeam ~= team and otherRoot and otherState and os.clock() >= otherState.protectedUntil then
-			local distance = Combat.reachTo(root.Position, aim, otherRoot.Position)
+	local best: Targets.Target?, bestDistance = nil, math.huge
+	for _, other in Targets.all() do
+		if other.team ~= team and not other.isProtected then
+			local distance = Combat.reachTo(root.Position, aim, other.root.Position)
 			if
 				distance
 				and distance < bestDistance
-				and not workspace:Raycast(root.Position, otherRoot.Position - root.Position, walls)
+				and not workspace:Raycast(root.Position, other.root.Position - root.Position, walls)
 			then
 				best, bestDistance = other, distance
 			end
 		end
 	end
-	if not best then
-		return
+	if best then
+		Damage.apply({
+			target = best,
+			base = if hammer then Config.Combat.HammerDamage else Config.Combat.SwordDamage[state.inventory.sword],
+			source = if hammer then "hammer" else "sword",
+			attacker = player,
+			team = team,
+			bonusVsDiamond = if hammer then Config.Combat.HammerDiamondBonus else nil,
+			knockback = aim * Config.Combat.KnockbackForward + Vector3.new(0, Config.Combat.KnockbackUp, 0),
+		})
 	end
-	local victim = best :: Player
-	local victimState = Roster.get(victim)
-	local humanoid, victimRoot = Roster.body(victim)
-	if not (victimState and humanoid and victimRoot) then
-		return
-	end
-	local damage = Combat.damage(state.inventory.sword, Round.upgradesOf(team).edge, victimState.inventory.armor)
-	victimState.lastHitBy = player.UserId
-	victimState.lastHitAt = os.clock()
-	humanoid:TakeDamage(damage)
-	victimRoot.AssemblyLinearVelocity += aim * Config.Combat.KnockbackForward + Vector3.new(
-		0,
-		Config.Combat.KnockbackUp,
-		0
-	)
-	Net.HitConfirmed:FireClient(player, damage)
 end
 
 local function onPlace(player: Player, rawCell: unknown, block: unknown)
@@ -124,7 +117,11 @@ local function onBreak(player: Player, rawCell: unknown)
 	if not Roster.tryUse(state, "break", Config.Build.BreakCooldown) then
 		return
 	end
-	local power = Config.Build.PickPower[state.inventory.pick]
+	local target = World.at(cell)
+	local power = if target then Breaking.power(state.inventory.owned, target.kind) else 0
+	if power <= 0 then
+		return
+	end
 	local result, entry = World.hit(cell, root.Position + Vector3.new(0, 1.5, 0), power, team)
 	if result == "broken" and entry and entry.kind == "bed" then
 		Round.breakBed(entry.team :: string, player)
@@ -178,6 +175,14 @@ local function onAbility(player: Player, rawAim: unknown)
 	end
 end
 
+local function onEquip(player: Player, slot: unknown)
+	local state = Roster.get(player)
+	if state and type(slot) == "string" and #slot <= 20 and state.equipped ~= slot then
+		state.equipped = slot
+		Signals.InventoryChanged.fire(player)
+	end
+end
+
 local function onSelectKit(player: Player, kitId: unknown)
 	local state = Roster.get(player)
 	if state and type(kitId) == "string" and Kits.ById[kitId] and Round.canChangeKit(player) then
@@ -192,6 +197,7 @@ function Actions.listen()
 	Net.Break.OnServerEvent:Connect(onBreak)
 	Net.Buy.OnServerEvent:Connect(onBuy)
 	Net.UseAbility.OnServerEvent:Connect(onAbility)
+	Net.Equip.OnServerEvent:Connect(onEquip)
 	Net.SelectKit.OnServerEvent:Connect(onSelectKit)
 	Net.Ready.OnServerEvent:Connect(function(player)
 		local state = Roster.get(player)

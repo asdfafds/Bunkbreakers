@@ -30,6 +30,7 @@ This must run on the PC where Studio is open. A cloud session can't reach Studio
 
 ## Checks
 ```
+lune run tests/all       # everything below, plus one test file per feature
 lune run tests/run       # game rules and map layout
 lune run tests/server    # full matches on the real server scripts, in a stand-in for Roblox
 rojo build -o BedWarsPlus.rbxl
