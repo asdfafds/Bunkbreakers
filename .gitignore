@@ -5,3 +5,5 @@ sourcemap.json
 *.rbxl.lock
 *.rbxlx.lock
 .env
+/BedWarsPlus.rbxl
+/BedWarsPlus.rbxlx

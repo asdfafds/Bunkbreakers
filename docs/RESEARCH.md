@@ -13,7 +13,7 @@ the rest come from search results and need checking before we rely on them.
 | Packages | Wally | |
 | Lint, format, types | Selene, StyLua, luau-lsp | |
 | Player saves | ProfileStore | Successor to ProfileService; session locking. |
-| Networking | Blink, Zap as fallback | Near the top of community benchmarks, which are mostly written by library authors. |
+| Networking (later) | Blink, Zap as fallback | Near the top of community benchmarks, which are mostly written by library authors. |
 
 ## Claude skills (third-party, not installed yet)
 

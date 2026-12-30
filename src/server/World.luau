@@ -1,0 +1,247 @@
+--!strict
+-- Keeps the block rules and the visible Parts in step, and builds the map.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BlockWorld = require(Shared.Rules.BlockWorld)
+local Config = require(Shared.Config)
+local Grid = require(Shared.Grid)
+local Map = require(Shared.Maps.Updraft)
+
+type Cell = BlockWorld.Cell
+
+local World = {}
+
+local SIZE = Config.CellSize
+local rules = BlockWorld.new(Map.Bounds)
+local partsByKey: { [string]: Part } = {}
+
+local mapFolder = Instance.new("Folder")
+mapFolder.Name = "Map"
+mapFolder.Parent = workspace
+local blockFolder = Instance.new("Folder")
+blockFolder.Name = "Blocks"
+blockFolder.Parent = workspace
+
+local teamColors: { [string]: Color3 } = {}
+for _, team in Config.Teams do
+	teamColors[team.Id] = Color3.fromHex(team.Color)
+end
+
+-- For raycasts that should only see the world, not characters.
+World.Folders = { mapFolder, blockFolder } :: { Instance }
+
+local function material(name: string): Enum.Material
+	return (Enum.Material :: any)[name]
+end
+
+local function newPart(name: string, size: Vector3, position: Vector3, color: Color3, materialName: string): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Anchored = true
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Size = size
+	part.Position = position
+	part.Color = color
+	part.Material = material(materialName)
+	return part
+end
+
+local function addBox(box: Map.Box, name: string)
+	local min, max = Grid.toWorld(box.min), Grid.toWorld(box.max)
+	local part = newPart(name, max - min + Vector3.one * SIZE, (min + max) / 2, Color3.fromHex(box.color), box.material)
+	part.Parent = mapFolder
+end
+
+local function label(parent: BasePart, text: string, color: Color3): TextLabel
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(160, 40)
+	gui.StudsOffset = Vector3.new(0, 3.5, 0)
+	gui.MaxDistance = 90
+	gui.Adornee = parent
+	local textLabel = Instance.new("TextLabel")
+	textLabel.Size = UDim2.fromScale(1, 1)
+	textLabel.BackgroundTransparency = 1
+	textLabel.TextColor3 = color
+	textLabel.TextStrokeTransparency = 0.4
+	textLabel.Font = Enum.Font.GothamBold
+	textLabel.TextSize = 18
+	textLabel.Text = text
+	textLabel.Parent = gui
+	gui.Parent = parent
+	return textLabel
+end
+
+local function reserveColumn(cell: Cell, radius: number, height: number)
+	for x = -radius, radius do
+		for z = -radius, radius do
+			for y = 0, height - 1 do
+				rules:reserve({ x = cell.x + x, y = cell.y + y, z = cell.z + z })
+			end
+		end
+	end
+end
+
+local RESOURCE_COLORS = {
+	iron = Color3.fromHex("D1D5DB"),
+	diamond = Color3.fromHex("67E8F9"),
+	emerald = Color3.fromHex("34D399"),
+}
+
+-- A low pad that shows what a generator is holding.
+function World.addGenerator(resource: string, cell: Cell): TextLabel
+	local position = Grid.toWorld(cell) - Vector3.new(0, SIZE / 2 - 0.15, 0)
+	local pad = newPart("Generator", Vector3.new(SIZE, 0.3, SIZE), position, RESOURCE_COLORS[resource], "Neon")
+	pad.CanCollide = false
+	pad.Parent = mapFolder
+	return label(pad, resource, RESOURCE_COLORS[resource])
+end
+
+function World.build()
+	for _, box in Map.Boxes do
+		rules:fillMap(box.min, box.max)
+		addBox(box, "Ground")
+	end
+	addBox(Map.Lobby, "Lobby")
+
+	for _, spot in Map.Generators do
+		reserveColumn(spot.cell, 0, 3)
+	end
+	for _, base in Map.Bases do
+		reserveColumn(base.spawn, 1, 3)
+		reserveColumn(base.generator, 0, 3)
+		reserveColumn(base.shop, 0, 3)
+
+		local shop = newPart(
+			"Shop",
+			Vector3.new(SIZE, SIZE * 2, SIZE),
+			Grid.toWorld(base.shop) + Vector3.new(0, SIZE / 2, 0),
+			teamColors[base.team],
+			"SmoothPlastic"
+		)
+		label(shop, "Shop", Color3.new(1, 1, 1))
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "ShopPrompt"
+		prompt.ActionText = "Open shop"
+		prompt.ObjectText = "Shop"
+		prompt.HoldDuration = 0
+		prompt.RequiresLineOfSight = false
+		prompt.MaxActivationDistance = 10
+		prompt.Parent = shop
+		shop.Parent = mapFolder
+	end
+	for _, cell in Map.Vents do
+		reserveColumn(cell, 0, 10)
+		local position = Grid.toWorld(cell) - Vector3.new(0, SIZE / 2 - 0.15, 0)
+		local vent = newPart("Vent", Vector3.new(SIZE, 0.3, SIZE), position, Color3.fromHex("BAE6FD"), "Neon")
+		vent.CanCollide = false
+		vent.Parent = mapFolder
+	end
+end
+
+local function spawnParts(entry: BlockWorld.Entry)
+	local info = (Config.Blocks :: any)[entry.kind]
+	local color = Color3.fromHex(info.Color)
+	if info.TeamColored and entry.team then
+		color = teamColors[entry.team]
+	end
+	for _, cell in entry.cells do
+		local size, position = Vector3.one * SIZE, Grid.toWorld(cell)
+		if entry.kind == "bed" then
+			size = Vector3.new(SIZE, SIZE * 0.5, SIZE)
+			position -= Vector3.new(0, SIZE * 0.25, 0)
+		end
+		local part = newPart(entry.kind, size, position, color, info.Material)
+		partsByKey[BlockWorld.key(cell)] = part
+		part.Parent = blockFolder
+	end
+end
+
+local function removeParts(entry: BlockWorld.Entry)
+	for _, cell in entry.cells do
+		local key = BlockWorld.key(cell)
+		local part = partsByKey[key]
+		if part then
+			part:Destroy()
+			partsByKey[key] = nil
+		end
+	end
+end
+
+-- Would this block overlap somebody?
+local function blockedByCharacter(cell: Cell): boolean
+	local characters = {}
+	for _, player in game:GetService("Players"):GetPlayers() do
+		if player.Character then
+			table.insert(characters, player.Character)
+		end
+	end
+	if #characters == 0 then
+		return false
+	end
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = characters
+	params.MaxParts = 1
+	-- Slightly smaller than the cell, so standing right beside or on top of it is fine.
+	local size = Vector3.one * (SIZE - 0.6)
+	return #workspace:GetPartBoundsInBox(CFrame.new(Grid.toWorld(cell)), size, params) > 0
+end
+
+function World.place(cell: Cell, block: string, team: string): boolean
+	if not rules:canPlace(cell) or blockedByCharacter(cell) then
+		return false
+	end
+	spawnParts(rules:set({ cell }, block, team, (Config.Blocks :: any)[block].Hp))
+	return true
+end
+
+-- Returns the outcome from BlockWorld.hit, or "blocked" when the cell is covered.
+function World.hit(cell: Cell, from: Vector3, power: number, team: string): (string, BlockWorld.Entry?)
+	if not rules:isExposedTo(cell, Grid.toCellSpace(from)) then
+		return "blocked", nil
+	end
+	local result, entry = rules:hit(cell, power, team)
+	if entry and result == "broken" then
+		removeParts(entry)
+	elseif entry and result == "damaged" then
+		for _, entryCell in entry.cells do
+			local part = partsByKey[BlockWorld.key(entryCell)]
+			if part then
+				part.Transparency = 0.5 * (1 - entry.hp / entry.maxHp)
+			end
+		end
+	end
+	return result, entry
+end
+
+function World.removeBed(team: string)
+	for _, base in Map.Bases do
+		local entry = rules:get(base.bed[1])
+		if base.team == team and entry and entry.kind == "bed" then
+			rules:remove(entry)
+			removeParts(entry)
+		end
+	end
+end
+
+-- Clears every placed block, then puts back the beds that should exist.
+function World.reset(beds: { [string]: boolean })
+	local seen: { [BlockWorld.Entry]: boolean } = {}
+	for _, entry in rules.entries do
+		if entry.breakable then
+			seen[entry] = true
+		end
+	end
+	for entry in seen do
+		rules:remove(entry)
+		removeParts(entry)
+	end
+	for _, base in Map.Bases do
+		if beds[base.team] then
+			spawnParts(rules:set(table.clone(base.bed), "bed", base.team, Config.Blocks.bed.Hp))
+		end
+	end
+end
+
+return World
