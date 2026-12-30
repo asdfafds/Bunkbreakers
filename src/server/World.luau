@@ -72,23 +72,56 @@ local function addDecor(decor: Map.Decor, name: string, parent: Instance, solid:
 	part.Parent = parent
 end
 
--- Extras on a generator pad: a dark plate and a small floating gem.
+local function addTrim(name: string, size: Vector3, frame: CFrame, color: Color3, materialName: string)
+	local part = newPart(name, size, frame.Position, color, materialName)
+	part.CFrame = frame
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Parent = mapFolder
+end
+
+-- A grate over a vent pad and a little rising sparkle.
+local function decorateVent(pad: Part)
+	for i = -1, 1 do
+		local frame = CFrame.new(pad.Position + Vector3.new(0, 0.18, i * 0.75))
+		addTrim("VentTrim", Vector3.new(SIZE, 0.06, 0.18), frame, Color3.fromHex("374151"), "Metal")
+	end
+	local wind = Instance.new("ParticleEmitter")
+	wind.Color = ColorSequence.new(pad.Color)
+	wind.Size = NumberSequence.new(0.35, 0)
+	wind.Lifetime = NumberRange.new(0.7, 1.1)
+	wind.Speed = NumberRange.new(8, 12)
+	wind.Rate = 8
+	wind.Parent = pad
+end
+
+-- The built base of a generator: stepped plate, fenced corners with lamps and a floating gem.
 local function decorateGenerator(cell: Cell, color: Color3)
 	local centre = Grid.toWorld(cell)
 	local floor = centre.Y - SIZE / 2
-	local function extra(size: Vector3, y: number, yaw: number, tint: Color3, materialName: string)
-		local position = Vector3.new(centre.X, y, centre.Z)
-		local part = newPart("GeneratorTrim", size, position, tint, materialName)
-		part.CFrame = CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0)
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.CastShadow = false
-		part.Parent = mapFolder
+	local dark, stone = Color3.fromHex("374151"), Color3.fromHex("6B7280")
+	local function extra(size: Vector3, offset: Vector3, tint: Color3, materialName: string, turn: CFrame?)
+		local frame = CFrame.new(Vector3.new(centre.X, floor, centre.Z) + offset) * (turn or CFrame.identity)
+		addTrim("GeneratorTrim", size, frame, tint, materialName)
 	end
-	extra(Vector3.new(SIZE * 1.5, 0.12, SIZE * 1.5), floor + 0.06, 0, Color3.fromHex("374151"), "Slate")
-	extra(Vector3.new(SIZE * 1.3, 0.14, SIZE * 1.3), floor + 0.08, 45, Color3.fromHex("6B7280"), "Slate")
-	extra(Vector3.one * 0.8, floor + 2.2, 45, color, "Neon")
+	local diagonal = CFrame.Angles(0, math.rad(45), 0)
+	extra(Vector3.new(SIZE * 1.6, 0.12, SIZE * 1.6), Vector3.new(0, 0.06, 0), dark, "Slate")
+	extra(Vector3.new(SIZE * 1.3, 0.14, SIZE * 1.3), Vector3.new(0, 0.08, 0), stone, "Slate", diagonal)
+	for _, side in { -1, 1 } do
+		extra(Vector3.new(4.2, 0.18, 0.18), Vector3.new(0, 0.75, side * 2.15), dark, "Metal")
+		extra(Vector3.new(0.18, 0.18, 4.2), Vector3.new(side * 2.15, 0.75, 0), dark, "Metal")
+		for _, other in { -1, 1 } do
+			local corner = Vector3.new(side * 2.15, 0, other * 2.15)
+			extra(Vector3.new(0.45, 1.5, 0.45), corner + Vector3.new(0, 0.75, 0), stone, "Slate")
+			extra(Vector3.new(0.6, 0.18, 0.6), corner + Vector3.new(0, 1.55, 0), dark, "Metal")
+			extra(Vector3.one * 0.35, corner + Vector3.new(0, 1.85, 0), color, "Neon", diagonal)
+		end
+	end
+	local gem = Vector3.new(0, 2.4, 0)
+	extra(Vector3.one * 0.75, gem, color, "Neon", diagonal)
+	extra(Vector3.one * 0.75, gem, color, "Neon", CFrame.Angles(math.rad(45), 0, math.rad(45)))
 end
 
 local function label(parent: BasePart, text: string, color: Color3): TextLabel
@@ -155,6 +188,9 @@ function World.build()
 	for _, decor in Map.Decor do
 		addDecor(decor, "Scenery", scenery, false)
 	end
+	for _, piece in Map.Shopkeepers do
+		addDecor(piece, "Scenery", scenery, false)
+	end
 	scenery.Parent = mapFolder
 
 	for _, spot in Map.Generators do
@@ -172,6 +208,8 @@ function World.build()
 			teamColors[base.team],
 			"SmoothPlastic"
 		)
+		-- The part keeps the collision and the prompt; the merchant drawn inside it is what players see.
+		shop.Transparency = 1
 		label(shop, "Shop", Color3.new(1, 1, 1))
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "ShopPrompt"
@@ -189,6 +227,7 @@ function World.build()
 		local vent = newPart("Vent", Vector3.new(SIZE, 0.3, SIZE), position, Color3.fromHex("BAE6FD"), "Neon")
 		vent.CanCollide = false
 		vent.Parent = mapFolder
+		decorateVent(vent)
 	end
 end
 

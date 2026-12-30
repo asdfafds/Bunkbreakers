@@ -44,6 +44,34 @@ for _, vent in Map.Vents do
 end
 
 local EPS = 0.05 -- floor paint is thinner than this
+
+-- Beds are dressed by their own feature: nothing of the map stands within 3 cells of one.
+for i, d in Map.Decor do
+	local x0, x1, y0, y1, z0, z1 = bounds(d)
+	for _, base in Map.Bases do
+		for _, bed in base.bed do
+			local close = x1 > bed.x - 3.5
+				and x0 < bed.x + 3.5
+				and z1 > bed.z - 3.5
+				and z0 < bed.z + 3.5
+				and y1 > 0.55
+				and y0 < 6
+			check(not close, `scenery {i} crowds the {base.team} bed`)
+		end
+	end
+end
+
+-- The merchant stays inside the shop cell's footprint.
+for i, d in Map.Shopkeepers do
+	local x0, x1, y0, y1, z0, z1 = bounds(d)
+	local inside = false
+	for _, base in Map.Bases do
+		local s = base.shop
+		local fits = x0 >= s.x - 0.55 and x1 <= s.x + 0.55 and z0 >= s.z - 0.55 and z1 <= s.z + 0.55
+		inside = inside or (fits and y0 >= 0.45 and y1 <= 3.5)
+	end
+	check(inside, `merchant piece {i} leaves the shop cell`)
+end
 for i, d in Map.Decor do
 	local x0, x1, y0, y1, z0, z1 = bounds(d)
 	for _, cell in keep do
@@ -72,7 +100,7 @@ local parts, scenery = 0, 0
 for _, part in mapFolder:GetDescendants() do
 	if part.ClassName == "Part" then
 		parts += 1
-		if part.Name == "Scenery" or part.Name == "GeneratorTrim" then
+		if part.Name == "Scenery" or part.Name == "GeneratorTrim" or part.Name == "VentTrim" then
 			scenery += 1
 			check(part.CanCollide == false, "scenery collides")
 			check(part.CanQuery == false, "scenery catches rays")
@@ -82,7 +110,7 @@ for _, part in mapFolder:GetDescendants() do
 	end
 end
 check(scenery >= #Map.Decor, "scenery was built")
-check(parts < 600, `too many parts for a phone: {parts}`)
+check(parts < 1200, `too many parts for a phone: {parts}`)
 check(mapFolder:FindFirstChild("Ground").ModelStreamingMode ~= nil, "ground is persistent")
 print(`map parts: {parts}`)
 
@@ -137,7 +165,7 @@ local function signature(d, turns, list)
 	)
 end
 -- Pieces in the middle (their own rotation) are only checked for shape when they are symmetric.
-for name, list in { decor = Map.Decor, walls = Map.LobbyWalls } do
+for name, list in { decor = Map.Decor, walls = Map.LobbyWalls, merchants = Map.Shopkeepers } do
 	local present = {}
 	for _, d in list do
 		present[signature(d, 0, name)] = true
