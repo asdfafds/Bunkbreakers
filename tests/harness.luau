@@ -257,7 +257,7 @@ function load(module)
 			typeof = function(value)
 				return if roblox.Vector3
 						and pcall(function()
-							return value.Magnitude
+							return value.Magnitude, value.Z
 						end)
 						and type(value) == "userdata"
 					then "Vector3"
