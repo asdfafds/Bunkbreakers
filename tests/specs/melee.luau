@@ -21,6 +21,37 @@ for _, item in Shop.Items do
 	end
 end
 
+-- Weapons and tools are detailed but cheap, and every one is its own design.
+local detailed = { "sword1", "sword2", "sword3", "sword4", "sword5", "hammer", "bow", "crossbow", "redBow" }
+for _, id in { "shovel", "axe", "pickaxe", "diamondPickaxe" } do
+	table.insert(detailed, id)
+end
+local seen = {}
+for _, key in detailed do
+	local pieces = Models[key]
+	check(#pieces >= 15 and #pieces <= 40, `{key} has {#pieces} parts`)
+	local text = ""
+	for _, piece in pieces do
+		text ..= table.concat(piece.size, ",") .. ";" .. table.concat(piece.at, ",") .. "|"
+	end
+	check(not seen[text], `{key} copies {seen[text]}`)
+	seen[text] = key
+end
+for key, pieces in Models do
+	for i, piece in pieces do
+		local d = piece.size
+		check(math.min(d[1], d[2], d[3]) >= 0.04, `{key} piece {i} is too thin`)
+		check(piece.shape ~= "Ball" or (d[1] == d[2] and d[2] == d[3]), `{key} piece {i} is a squashed ball`)
+	end
+end
+print((function()
+	local counts = {}
+	for _, key in detailed do
+		table.insert(counts, `{key}={#Models[key]}`)
+	end
+	return table.concat(counts, " ")
+end)())
+
 local inv = Inventory.new()
 check(Held.resolve(inv, "sword") == "sword1", "starting sword")
 inv.sword = 4

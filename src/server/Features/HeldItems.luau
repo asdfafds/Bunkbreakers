@@ -49,13 +49,16 @@ local function build(hand: BasePart, key: string, team: string): Instance
 	grip *= CFrame.Angles(math.rad(20), 0, 0)
 
 	local block = (Config.Blocks :: any)[key]
-	for _, piece in HeldModels[key] do
+	for index, piece in HeldModels[key] do
 		local part = Instance.new("Part")
-		if piece.shape == "Ball" then
-			part.Shape = Enum.PartType.Ball
+		if piece.shape then
+			part.Shape = (Enum.PartType :: any)[piece.shape]
 		end
+		part.Transparency = piece.fade or 0
 		part.Size = Vector3.new(piece.size[1], piece.size[2], piece.size[3])
-		part.Color = Color3.fromHex(if block and block.TeamColored then teamColor(team) else piece.color)
+		-- A team block's main piece takes the team's colour; the trim keeps its own.
+		local ownColor = not (block and block.TeamColored and index == 1)
+		part.Color = Color3.fromHex(if ownColor then piece.color else teamColor(team))
 		part.Material = (Enum.Material :: any)[piece.material or "SmoothPlastic"]
 		part.Massless = true
 		part.CanCollide = false
