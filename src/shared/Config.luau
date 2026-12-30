@@ -150,6 +150,7 @@ return {
 		SpookCooldown = 30,
 		SpookRange = 25,
 		ShimmerRange = 30, -- enemies this close to a ghost see a faint shimmer
+		ShimmerInterval = 0.5, -- how often that is checked
 		OrbSilver = 3,
 		OrbCount = 6,
 		OrbRespawnSeconds = 12,
