@@ -233,7 +233,8 @@ local function statusText(): string
 	return `Match ends in {clock(Config.Match.HardEndAt - match.timer)}`
 end
 
-local OWNED_NAMES = { hammer = "Hammer", bow = "Bow", crossbow = "Crossbow", tools = "Tools" }
+local OWNED_NAMES =
+	{ hammer = "Hammer", bow = "Bow", crossbow = "Crossbow", redBow = "Red Diamond Bow", tools = "Tools" }
 
 local function slotText(slot: string): string
 	local inventory = State.inventory
@@ -243,7 +244,7 @@ local function slotText(slot: string): string
 		return `{(Config.Blocks :: any)[slot].Name}\n{inventory.blocks[slot]}`
 	elseif inventory.items[slot] then
 		return `{(Config.Items :: any)[slot].Name}\n{inventory.items[slot]}`
-	elseif slot == "bow" or slot == "crossbow" then
+	elseif (Config.Bows :: any)[slot] then
 		return `{(OWNED_NAMES :: any)[slot]}\n{inventory.items.arrows}`
 	end
 	return (OWNED_NAMES :: any)[slot]

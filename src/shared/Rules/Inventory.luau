@@ -6,7 +6,7 @@ export type Inventory = {
 	resources: { [string]: number }, -- silver, diamond, red
 	blocks: { [string]: number },
 	items: { [string]: number }, -- arrows, apple, tnt, fireball, speed, pearl
-	owned: { [string]: boolean }, -- shovel, axe, pickaxe, diamondPickaxe, hammer, bow, crossbow
+	owned: { [string]: boolean }, -- shovel, axe, pickaxe, diamondPickaxe, hammer, bow, crossbow, redBow
 	sword: number, -- tier, 1 to 5
 	armor: number, -- tier, 1 to 5
 }
@@ -30,6 +30,7 @@ function Inventory.new(): Inventory
 			hammer = false,
 			bow = false,
 			crossbow = false,
+			redBow = false,
 		},
 		sword = 1,
 		armor = 1,
