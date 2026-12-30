@@ -90,7 +90,7 @@ return {
 		tnt = { Name = "TNT", FuseSeconds = 3, RadiusCells = 3, BlockPower = 130, Damage = 40, Cooldown = 0.5 },
 		fireball = { Name = "Fireball", Speed = 90, Radius = 11, Damage = 10, Knockback = 75, Cooldown = 1 },
 		speed = { Name = "Speed Potion", Multiplier = 1.3, Seconds = 20, Cooldown = 1 },
-		pearl = { Name = "Teleport Pearl", Speed = 120, Cooldown = 2 },
+		pearl = { Name = "Teleport Pearl", Speed = 120, Gravity = 90, MaxSeconds = 5, Cooldown = 2 },
 	},
 
 	Resources = {
