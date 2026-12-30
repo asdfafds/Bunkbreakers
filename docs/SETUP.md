@@ -10,9 +10,12 @@
 | Action | PC | Gamepad | Phone |
 |---|---|---|---|
 | Hit, break or place | Hold left click | R2 | Tap the spot |
-| Switch item | 1 to 5 | L1 / R1 | Tap the hotbar |
+| Switch item | 1 to 9 or mouse wheel | L1 / R1 | Tap the hotbar |
 | Kit ability | Q | L2 | Tap the purple button |
-| Shop | Walk up and use the prompt | same | same |
+| Shop | Walk up and press E | Use the prompt | Tap the prompt |
+| Give a red diamond to a nearby teammate | G | D-pad | Button |
+| Ghost: ping / spook | F / G | X / Y | Buttons |
+| Mute | M | Button | Button |
 
 Aim at open air with a block selected to extend a bridge from your feet.
 

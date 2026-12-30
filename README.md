@@ -1,6 +1,6 @@
 # BedWars Plus (working title)
 
-A Roblox bed-defense PvP game with more maps and more kits. Status: first playable prototype, not yet tested in Studio.
+A Roblox bed-defense PvP game with more maps and more kits. Status: playable build with the full shop, ghosts, practice mode and detailed models. See docs/HANDOFF.md for what is tested.
 
 - [Setup and playtesting](docs/SETUP.md)
 - [Prototype design](docs/DESIGN.md)
