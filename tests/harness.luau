@@ -145,7 +145,7 @@ end
 -- Services ----------------------------------------------------------------
 local playerList = {}
 local services = {}
-for _, name in { "Players", "ReplicatedStorage", "RunService", "Teams" } do
+for _, name in { "Players", "ReplicatedStorage", "RunService", "ServerStorage", "Teams" } do
 	services[name] = newInstance(name)
 end
 function methods.GetPlayers()
