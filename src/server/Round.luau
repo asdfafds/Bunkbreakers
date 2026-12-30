@@ -44,8 +44,15 @@ end
 local mode = modeById(Config.DefaultMode) :: Mode
 
 local studio = RunService:IsStudio()
-local MIN_PLAYERS = if studio then Config.Match.MinPlayersInStudio else Config.Match.MinPlayers
+local minPlayers = if studio then Config.Match.MinPlayersInStudio else Config.Match.MinPlayers
 local COUNTDOWN = if studio then Config.Match.CountdownSecondsInStudio else Config.Match.CountdownSeconds
+
+-- Studio tests only: holds the countdown until every test window has joined.
+function Round.waitForPlayers(count: number)
+	if studio then
+		minPlayers = count
+	end
+end
 
 local function notice(text: string, team: string?)
 	local color = nil
@@ -134,7 +141,7 @@ local function snapshot()
 		practice = match.practice,
 		teams = teams,
 		members = members,
-		minPlayers = MIN_PLAYERS,
+		minPlayers = minPlayers,
 		mode = mode.Id,
 	}
 end
@@ -459,7 +466,7 @@ function Round.run()
 	local sinceBroadcast = 0
 	RunService.Heartbeat:Connect(function(dt)
 		local phase = match.phase
-		handle(match:step(dt, #Players:GetPlayers(), MIN_PLAYERS, COUNTDOWN))
+		handle(match:step(dt, #Players:GetPlayers(), minPlayers, COUNTDOWN))
 		stepHazards()
 		Signals.Step.fire(dt)
 		if match.phase == "Playing" then

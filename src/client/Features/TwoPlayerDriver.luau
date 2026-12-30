@@ -104,7 +104,10 @@ return {
 			-- The folder only exists during the test.
 			local folder = ReplicatedStorage:WaitForChild("TwoPlayerDriver", 30)
 			if folder then
-				run(folder)
+				local ok, message = pcall(run, folder)
+				if not ok then
+					(folder:WaitForChild("Ready") :: RemoteEvent):FireServer(message)
+				end
 			end
 		end)
 	end,

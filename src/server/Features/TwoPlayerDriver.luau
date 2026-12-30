@@ -7,7 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local LIMIT_SECONDS = 80
+local LIMIT_SECONDS = 95
 
 local function run(service: any)
 	local server = script.Parent.Parent
@@ -60,10 +60,18 @@ local function run(service: any)
 	ready.Name = "Ready"
 	ready.Parent = folder
 	local readyPlayers: { Player } = {}
-	ready.OnServerEvent:Connect(function(player)
+	ready.OnServerEvent:Connect(function(player, problem)
+		if problem then
+			log(`{player.Name} client script failed: {string.sub(tostring(problem), 1, 300)}`)
+			return
+		end
+		log(`{player.Name} ready`)
 		table.insert(readyPlayers, player)
 	end)
 	folder.Parent = ReplicatedStorage
+	Players.PlayerAdded:Connect(function(player)
+		log(`{player.Name} joined`)
+	end)
 
 	local deaths: { any } = {}
 	local spawnedAt: { [Player]: number } = {}
@@ -120,9 +128,10 @@ local function run(service: any)
 		return Vector3.new(t[1], t[2], t[3])
 	end
 
-	if not await("two ready clients", 30, function()
+	if not await("two ready clients", 60, function()
 		return #readyPlayers >= 2
 	end) then
+		log(`players in the server: {#Players:GetPlayers()}`)
 		finish()
 		return
 	end
@@ -358,6 +367,7 @@ return {
 		end
 		local read, args = pcall(service.GetTestArgs, service)
 		if read and type(args) == "table" and args.twoPlayer == true then
+			(require(script.Parent.Parent.Round) :: any).waitForPlayers(2)
 			task.spawn(run, service)
 		end
 	end,
