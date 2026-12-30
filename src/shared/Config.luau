@@ -130,6 +130,24 @@ return {
 		OrbRespawnSeconds = 12,
 	},
 
+	-- Practice bots. They hit like a Wood Sword; level only changes how well they play.
+	Bots = {
+		Levels = {
+			easy = { Reaction = 0.7, Accuracy = 0.45, SwingEvery = 1.1, Strafe = 0.2, WalkSpeed = 12 },
+			normal = { Reaction = 0.4, Accuracy = 0.65, SwingEvery = 0.8, Strafe = 0.5, WalkSpeed = 14 },
+			hard = { Reaction = 0.2, Accuracy = 0.85, SwingEvery = 0.5, Strafe = 0.8, WalkSpeed = 16 },
+		},
+		Sight = 70,
+		NearRange = 4.5, -- closer than this and they step back
+		FarRange = 8, -- farther than this and they close in
+		GuardRange = 30, -- a defender reacts to enemies this close to home
+		Leash = 24, -- and never chases farther than this from it
+		ThinkEvery = 0.1,
+		Stagger = 0.45, -- no steering for this long after a knockback
+		RespawnSeconds = 4,
+		Max = 16,
+	},
+
 	ShopReach = 16,
 	VentSpeed = 112,
 	VentCooldown = 1,
