@@ -355,6 +355,22 @@ local function returnToLobby(player: Player)
 	end)
 end
 
+-- Hands what they carried to whoever hit them last, if that was recent. Returns that player's id.
+local function creditKiller(state: Roster.State): number?
+	local killerId = state.lastHitBy
+	if os.clock() - state.lastHitAt > Config.Combat.KillCreditSeconds then
+		killerId = nil
+	end
+	local dropped = Inventory.dropOnDeath(state.inventory)
+	local killer = if killerId then Players:GetPlayerByUserId(killerId) else nil
+	local killerState = if killer then Roster.get(killer) else nil
+	if killer and killerState then
+		Inventory.addResources(killerState.inventory, dropped)
+		Roster.sendInventory(killer)
+	end
+	return killerId
+end
+
 local function onDied(player: Player)
 	if not Round.activeTeam(player) then
 		returnToLobby(player)
@@ -363,16 +379,7 @@ local function onDied(player: Player)
 	local state = Roster.get(player)
 	local killerId: number? = nil
 	if state then
-		if state.lastHitBy and os.clock() - state.lastHitAt <= Config.Combat.KillCreditSeconds then
-			killerId = state.lastHitBy
-		end
-		local dropped = Inventory.dropOnDeath(state.inventory)
-		local killer = if killerId then Players:GetPlayerByUserId(killerId) else nil
-		local killerState = if killer then Roster.get(killer) else nil
-		if killer and killerState then
-			Inventory.addResources(killerState.inventory, dropped)
-			Roster.sendInventory(killer)
-		end
+		killerId = creditKiller(state)
 		Roster.sendInventory(player)
 	end
 	handle(match:playerDied(player.UserId, killerId))
@@ -392,6 +399,11 @@ function Round.addPlayer(player: Player)
 end
 
 function Round.removePlayer(player: Player)
+	-- Leaving in the middle of a fight must not deny the attacker the loot.
+	local state = Roster.get(player)
+	if Round.activeTeam(player) and state and state.lastHitBy then
+		creditKiller(state)
+	end
 	Signals.PlayerRemoving.fire(player)
 	ventReadyAt[player] = nil
 	spawnTeams[player] = nil

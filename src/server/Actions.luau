@@ -22,6 +22,9 @@ local World = require(script.Parent.World)
 
 local Actions = {}
 
+local FAILED_ABILITY_WAIT = 0.25
+local ANNOUNCE_GAP = 0.1
+
 local function flatAim(value: unknown): Vector3?
 	if typeof(value) ~= "Vector3" then
 		return nil
@@ -105,6 +108,30 @@ local function onPlace(player: Player, rawCell: unknown, block: unknown)
 	Roster.sendInventory(player)
 end
 
+-- Is any side of the block in view? Without this, a bed inside a hollow box could be broken through the walls.
+local function canSee(eye: Vector3, cell: BlockWorld.Cell, entry: BlockWorld.Entry): boolean
+	local walls = RaycastParams.new()
+	walls.FilterType = Enum.RaycastFilterType.Include
+	walls.FilterDescendantsInstances = World.Folders
+
+	local center = Grid.toWorld(cell)
+	local offset, half = eye - center, Config.CellSize / 2
+	local points = { center }
+	for _, axis in { Vector3.new(1, 0, 0), Vector3.new(0, 1, 0), Vector3.new(0, 0, 1) } do
+		local side = offset:Dot(axis)
+		if math.abs(side) > half then
+			table.insert(points, center + axis * (math.sign(side) * (half - 0.05)))
+		end
+	end
+	for _, point in points do
+		local hit = workspace:Raycast(eye, point - eye, walls)
+		if not hit or World.at(Grid.toCell(hit.Instance.Position)) == entry then
+			return true
+		end
+	end
+	return false
+end
+
 local function onBreak(player: Player, rawCell: unknown)
 	local team, state, cell = Round.activeTeam(player), Roster.get(player), cellFrom(rawCell)
 	local _, root = Roster.body(player)
@@ -119,10 +146,11 @@ local function onBreak(player: Player, rawCell: unknown)
 	end
 	local target = World.at(cell)
 	local power = if target then Breaking.power(state.inventory.owned, target.kind) else 0
-	if power <= 0 then
+	local eye = root.Position + Vector3.new(0, 1.5, 0)
+	if not target or power <= 0 or not canSee(eye, cell, target) then
 		return
 	end
-	local result, entry = World.hit(cell, root.Position + Vector3.new(0, 1.5, 0), power, team)
+	local result, entry = World.hit(cell, eye, power, team)
 	if result == "broken" and entry and entry.kind == "bed" then
 		Round.breakBed(entry.team :: string, player)
 	end
@@ -172,22 +200,54 @@ local function onAbility(player: Player, rawAim: unknown)
 		local cooldown = Kits.ById[state.kit].Cooldown
 		state.cooldowns.ability = os.clock() + cooldown
 		Net.AbilityUsed:FireClient(player, cooldown)
+	else
+		state.cooldowns.ability = os.clock() + FAILED_ABILITY_WAIT
 	end
+end
+
+-- Runs `announce` at once, or once more shortly if it ran a moment ago. Stops a flood of changes from
+-- making the server redo the work for every message, without losing the latest value.
+local waiting: { [Roster.State]: { [string]: boolean? } } = {}
+
+local function announceSoon(player: Player, state: Roster.State, key: string, announce: () -> ())
+	if Roster.tryUse(state, key, ANNOUNCE_GAP) then
+		announce()
+		return
+	end
+	local queued = waiting[state] or {}
+	waiting[state] = queued
+	if queued[key] then
+		return
+	end
+	queued[key] = true
+	task.delay(ANNOUNCE_GAP, function()
+		queued[key] = nil
+		if not next(queued) then
+			waiting[state] = nil
+		end
+		if Roster.get(player) == state then
+			announce()
+		end
+	end)
 end
 
 local function onEquip(player: Player, slot: unknown)
 	local state = Roster.get(player)
 	if state and type(slot) == "string" and #slot <= 20 and state.equipped ~= slot then
 		state.equipped = slot
-		Signals.InventoryChanged.fire(player)
+		announceSoon(player, state, "equip", function()
+			Signals.InventoryChanged.fire(player)
+		end)
 	end
 end
 
 local function onSelectKit(player: Player, kitId: unknown)
 	local state = Roster.get(player)
-	if state and type(kitId) == "string" and Kits.ById[kitId] and Round.canChangeKit(player) then
+	if state and type(kitId) == "string" and Kits.ById[kitId] and state.kit ~= kitId and Round.canChangeKit(player) then
 		state.kit = kitId
-		Roster.sendInventory(player)
+		announceSoon(player, state, "kit", function()
+			Roster.sendInventory(player)
+		end)
 	end
 end
 
