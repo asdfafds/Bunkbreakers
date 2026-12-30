@@ -74,6 +74,9 @@ function meta.__newindex(self, key, value)
 	end
 	local before = d.props[key]
 	d.props[key] = value
+	if key == "CFrame" then
+		d.props.Position = value.Position
+	end
 	if key == "Health" and before and before > 0 and value <= 0 then
 		self.Died:Fire()
 	end
@@ -126,7 +129,7 @@ function methods.TakeDamage(self, amount)
 end
 function methods.ChangeState() end
 function methods.PivotTo(self, cframe)
-	self.HumanoidRootPart.Position = cframe.Position
+	self.HumanoidRootPart.CFrame = cframe
 end
 function methods.Raycast()
 	return nil
