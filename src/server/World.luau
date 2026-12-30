@@ -3,9 +3,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BlockWorld = require(Shared.Rules.BlockWorld)
+local BedModel = require(Shared.BedModel)
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
 local Map = require(Shared.Maps.Updraft)
+local BedDecor = require(script.Parent.BedDecor)
 local Signals = require(script.Parent.Signals)
 
 type Cell = BlockWorld.Cell
@@ -145,19 +147,32 @@ local function spawnParts(entry: BlockWorld.Entry)
 	if info.TeamColored and entry.team then
 		color = teamColors[entry.team]
 	end
+	local materialName = info.Material
+	if entry.kind == "bed" then
+		-- The two hitboxes are the wooden plinth; BedDecor dresses them.
+		color, materialName = Color3.fromHex(BedModel.PlinthColor), BedModel.PlinthMaterial
+	end
 	for _, cell in entry.cells do
 		local size, position = Vector3.one * SIZE, Grid.toWorld(cell)
 		if entry.kind == "bed" then
 			size = Vector3.new(SIZE, SIZE * 0.5, SIZE)
 			position -= Vector3.new(0, SIZE * 0.25, 0)
 		end
-		local part = newPart(entry.kind, size, position, color, info.Material)
+		local part = newPart(entry.kind, size, position, color, materialName)
 		partsByKey[BlockWorld.key(cell)] = part
 		part.Parent = blockFolder
+	end
+	if entry.kind == "bed" then
+		BedDecor.spawn(entry, function(cell)
+			return rules:get(cell) ~= nil
+		end)
 	end
 end
 
 local function removeParts(entry: BlockWorld.Entry)
+	if entry.kind == "bed" then
+		BedDecor.remove(entry.team :: string)
+	end
 	for _, cell in entry.cells do
 		local key = BlockWorld.key(cell)
 		local part = partsByKey[key]
@@ -245,6 +260,11 @@ function World.blast(center: Vector3, radiusCells: number, power: number, team: 
 			end
 		end
 	end
+end
+
+-- Recolours a team's bed, now and whenever it is rebuilt this match.
+function World.setBedColor(team: string, colorId: string): boolean
+	return BedDecor.setColor(team, colorId)
 end
 
 function World.removeBed(team: string)
