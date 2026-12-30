@@ -7,3 +7,6 @@ sourcemap.json
 .env
 /BedWarsPlus.rbxl
 /BedWarsPlus.rbxlx
+
+# Agent worktrees and playtest tools: on this PC only
+/agent-work/

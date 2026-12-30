@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated 2026-12-29, 10:20 PM. All 21 agent branches are merged into `main`. All 27 test files, the style check, the type
+Last updated 2026-12-29, 10:30 PM. All 21 agent branches are merged into `main`. All 27 test files, the style check, the type
 check and the build pass.
 
 ## Seen working in real Studio
@@ -22,7 +22,7 @@ Play these first; feel and controls are unproven.
 - Phone and gamepad, frame rate, a second match in a row, a player leaving mid-match
 
 ## Known problems
-1. Red Diamond armor can't be earned: it costs 35, and one match makes only 31 in total.
+1. Red Diamond armor can't be earned: it costs 35, and one match makes only 31 in total. Suggested price: 20. Waiting for the owner.
 2. A cheater could swing the hammer or sword while holding something else (`Actions.onSwing`).
 3. Blocks can be placed through walls. Automatic aim isn't detected.
 4. A sword swing animation didn't show in a scripted test. Check it by hand.
@@ -40,6 +40,12 @@ Play these first; feel and controls are unproven.
 - Live sync: run `rojo serve` here, open the place in Studio, then press Connect in the Rojo plugin.
 - Two-player test: `docs/TWO_PLAYER_TEST.md`. How features plug in: `docs/ARCHITECTURE.md`.
 - Studio shows a black 3D view in screenshots while its window is minimised or covered.
+- `agent-work/` is on the owner's PC only (git ignores it). It holds one working copy per agent, such as `agent-work/21-beds`. All
+  of that work is merged, so start new work from `main`. Put new worktrees there too:
+  `git worktree add agent-work/<name> -b agent/<name> main`.
+- `agent-work/tools/` has the rules given to agents (`BRIEF.md`), all checks in one script (`bash agent-work/tools/checks.sh`), a
+  merge-and-check script, and the Studio test runner (`node agent-work/tools/studio.js <scenario.json> <out.txt>`, with Studio
+  open). Old scenarios and pictures are in `agent-work/tools/agents/`; those were written with older paths.
 - `backup/<name>` branches on the owner's PC are early copies of agent work. Everything in them was later finished and merged.
 
 ## Choices the owner may want to change
