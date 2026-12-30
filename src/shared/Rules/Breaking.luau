@@ -22,4 +22,16 @@ function Breaking.power(owned: { [string]: boolean }, kind: string): (number, st
 	return best, tool
 end
 
+-- The weakest tool that works on a block hands can't manage.
+function Breaking.needs(kind: string): string?
+	local needed: string? = nil
+	local weakest = math.huge
+	for id, info in Config.Break.Tools :: { [string]: { Power: number, Blocks: { string } } } do
+		if info.Power < weakest and table.find(info.Blocks, kind) then
+			needed, weakest = id, info.Power
+		end
+	end
+	return needed
+end
+
 return Breaking

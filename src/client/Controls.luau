@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Breaking = require(Shared.Rules.Breaking)
+local Building = require(Shared.Rules.Building)
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
 local Net = require(Shared.Net)
@@ -18,7 +20,11 @@ export type Handler = {
 	use: (root: BasePart, screen: Vector2?) -> boolean?,
 }
 
+-- What the tools are pointed at. Status is "ok", "far", "tool", "covered" or "own".
+export type BreakAim = { cell: Cell, part: BasePart, status: string, tool: string }
+
 local Controls = {
+	breakAim = nil :: BreakAim?,
 	changed = Instance.new("BindableEvent"),
 	handlers = {} :: { [string]: Handler }, -- by slot id; features add theirs with Controls.register
 }
@@ -28,6 +34,11 @@ local SIZE = Config.CellSize
 local AIM_DISTANCE = 120 -- from the camera; the server enforces the real reach
 local holding = false
 local nextUse = 0
+local PENDING = 0.25 -- how long a requested block counts as there, until the server's copy arrives
+local pending: { [Vector3]: number } = {} -- cell -> when it stops counting
+local floorY = 0
+local tapped: Vector2? = nil
+local tappedAt = 0
 
 -- Outlines the block you are about to place or break.
 local preview = Instance.new("Part")
@@ -56,8 +67,12 @@ local function worldRay(screen: Vector2?): RaycastResult?
 	if not camera or not map or not blocks then
 		return nil
 	end
-	local point = screen or UserInputService:GetMouseLocation()
-	local ray = camera:ViewportPointToRay(point.X, point.Y)
+	local point = screen
+	if not point then
+		local gamepad = string.find(UserInputService:GetLastInputType().Name, "Gamepad") ~= nil
+		point = if gamepad then camera.ViewportSize / 2 else UserInputService:GetMouseLocation()
+	end
+	local ray = camera:ViewportPointToRay((point :: Vector2).X, (point :: Vector2).Y)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { map, blocks }
@@ -93,56 +108,116 @@ function Controls.aimFrom(origin: Vector3, screen: Vector2?): Vector3
 	return if offset.Magnitude > 1e-3 then offset.Unit else ray.Direction
 end
 
+local function asVector(cell: Cell): Vector3
+	return Vector3.new(cell.x, cell.y, cell.z)
+end
+
 local function isFilled(cell: Cell): boolean
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances =
 		{ workspace:FindFirstChild("Map"), workspace:FindFirstChild("Blocks") } :: { Instance }
+	params.RespectCanCollide = true
+	params.MaxParts = 1
 	return #workspace:GetPartBoundsInBox(CFrame.new(Grid.toWorld(cell)), Vector3.one * (SIZE - 0.6), params) > 0
 end
 
--- When aiming at open air, offer the next block of a bridge: level with the floor, just ahead of your feet.
-local function bridgeCell(root: BasePart): Cell?
-	local look = cameraAim()
-	local ahead = if math.abs(look.X) > math.abs(look.Z)
-		then { x = math.sign(look.X), z = 0 }
-		else { x = 0, z = math.sign(look.Z) }
-	local floor = Grid.toCell(root.Position - Vector3.new(0, 4, 0))
-	local previousFilled = isFilled(floor)
-	for step = 1, 3 do
-		local cell = { x = floor.x + ahead.x * step, y = floor.y, z = floor.z + ahead.z * step }
-		local filled = isFilled(cell)
-		if not filled then
-			return if previousFilled then cell else nil
+local function isSolid(cell: Cell): boolean
+	return (pending[asVector(cell)] or 0) > os.clock() or isFilled(cell)
+end
+
+-- The same test the server makes, so a request it would refuse is never sent.
+local function overlapsSomeone(cell: Cell): boolean
+	local characters: { Instance } = {}
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(characters, other.Character)
 		end
-		previousFilled = filled
 	end
-	return nil
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = characters
+	params.MaxParts = 1
+	return #workspace:GetPartBoundsInBox(CFrame.new(Grid.toWorld(cell)), Vector3.one * (SIZE - 0.6), params) > 0
+end
+
+-- The level being built on. It is kept while jumping and while hanging over an edge, so bridges stay flat.
+local function updateFloor(root: BasePart)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances =
+		{ workspace:FindFirstChild("Map"), workspace:FindFirstChild("Blocks") } :: { Instance }
+	params.RespectCanCollide = true
+	local under = workspace:Raycast(root.Position, Vector3.new(0, -3.8, 0), params)
+	local height = root.Position.Y - (floorY * SIZE + SIZE / 2)
+	if under then
+		floorY = Building.floorLevel(under.Position.Y, SIZE)
+	elseif height < 1.5 or height > 12 then
+		floorY = Grid.toCell(root.Position - Vector3.new(0, 4, 0)).y
+	end
+end
+
+local function moveDirection(): Vector3
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	return if humanoid then humanoid.MoveDirection else Vector3.zero
 end
 
 local function placeTarget(root: BasePart, screen: Vector2?): Cell?
+	updateFloor(root)
 	local hit = worldRay(screen)
+	local aimed: Cell? = nil
 	if hit then
 		local cell = Grid.toCell(hit.Position + hit.Normal * (SIZE / 2))
 		if inReach(cell, root) then
-			return cell
+			aimed = cell
 		end
 	end
-	return bridgeCell(root)
+
+	local move = moveDirection()
+	local moving = move.Magnitude > 0.2
+	local feet = Grid.toCell(root.Position)
+	local floor = { x = feet.x, y = floorY, z = feet.z }
+	local low = aimed ~= nil and aimed.y <= floorY + 1
+
+	-- Jumping on the spot and clicking somewhere low nearby builds a tower under you.
+	local height = root.Position.Y - (floorY * SIZE + SIZE / 2)
+	if aimed and low and not moving and height > 3.8 and isSolid(floor) then
+		if math.abs(aimed.x - feet.x) <= 3 and math.abs(aimed.z - feet.z) <= 3 then
+			return { x = feet.x, y = floorY + 1, z = feet.z }
+		end
+	end
+
+	-- Walking either way off an edge bridges in the direction of travel, even if the pointer is on the floor.
+	local look = if moving then move else cameraAim()
+	local edge, distance = Building.bridge(floor, Building.cardinal(look.X, look.Z), isSolid)
+	if edge and inReach(edge, root) and (not aimed or (moving and low and distance <= 2)) then
+		return edge
+	end
+	return aimed
 end
 
-local function breakTarget(root: BasePart, screen: Vector2?): Cell?
+local function breakAimAt(root: BasePart, screen: Vector2?): BreakAim?
 	local hit = worldRay(screen)
 	local blocks = workspace:FindFirstChild("Blocks")
-	if hit and blocks and hit.Instance:IsDescendantOf(blocks) then
-		local cell = Grid.toCell(hit.Instance.Position)
-		return if inReach(cell, root) then cell else nil
+	local part = hit and hit.Instance
+	if not (part and part:IsA("BasePart") and blocks and part:IsDescendantOf(blocks)) then
+		return nil
 	end
-	return nil
-end
-
-local function asVector(cell: Cell): Vector3
-	return Vector3.new(cell.x, cell.y, cell.z)
+	local cell = Grid.toCell(part.Position)
+	local power, tool = Breaking.power(State.inventory.owned, part.Name)
+	local me = State.me()
+	local from = Grid.toCellSpace(root.Position + Vector3.new(0, 1.5, 0))
+	local status = "ok"
+	if part.Name == "bed" and me and part:GetAttribute("Team") == me.team then
+		status = "own"
+	elseif not inReach(cell, root) then
+		status = "far"
+	elseif power <= 0 then
+		status = "tool"
+	elseif not Building.exposed(cell, from, isFilled) then
+		status = "covered"
+	end
+	return { cell = cell, part = part, status = status, tool = tool }
 end
 
 function Controls.use(screen: Vector2?)
@@ -158,7 +233,13 @@ function Controls.use(screen: Vector2?)
 		end
 	elseif State.isBlock(slot) and State.inventory.blocks[slot] > 0 then
 		local cell = placeTarget(root, screen)
-		if cell then
+		if
+			cell
+			and (pending[asVector(cell)] or 0) <= os.clock()
+			and not isFilled(cell)
+			and not overlapsSomeone(cell)
+		then
+			pending[asVector(cell)] = os.clock() + PENDING
 			nextUse = os.clock() + Config.Build.PlaceCooldown + 0.05
 			-- Count it as spent straight away; the server's reply corrects it if the block was refused.
 			State.inventory.blocks[slot] -= 1
@@ -179,13 +260,15 @@ for _, weapon in { "sword", "hammer" } do
 	})
 end
 Controls.register("tools", {
-	cooldown = Config.Build.BreakCooldown,
+	-- A little over the server's cooldown, so uneven ping can't get a hit ignored.
+	cooldown = Config.Build.BreakCooldown + 0.02,
 	use = function(root, screen)
-		local cell = breakTarget(root, screen)
-		if cell then
-			Net.Break:FireServer(asVector(cell))
+		local aim = breakAimAt(root, screen)
+		if not aim or aim.status ~= "ok" then
+			return false
 		end
-		return cell ~= nil
+		Net.Break:FireServer(asVector(aim.cell))
+		return true
 	end,
 })
 
@@ -261,7 +344,15 @@ function Controls.start()
 	-- On phones, tap the spot you want to hit, break or build on.
 	UserInputService.TouchTapInWorld:Connect(function(position, handled)
 		if not handled then
+			tapped, tappedAt = position, os.clock()
 			Controls.use(position)
+		end
+	end)
+
+	-- A click shorter than a frame would be over before the loop below saw it.
+	UserInputService.InputBegan:Connect(function(input, handled)
+		if not handled and input.UserInputType == Enum.UserInputType.MouseButton1 then
+			Controls.use(nil)
 		end
 	end)
 
@@ -272,11 +363,24 @@ function Controls.start()
 		local root = rootPart()
 		local slot = State.selected
 		local cell: Cell? = nil
+		local aim: BreakAim? = nil
+		if root then
+			updateFloor(root)
+		end
 		if root and State.canAct() and not State.shopOpen then
+			-- After a tap, keep showing that spot for a moment.
+			local screen = if os.clock() - tappedAt < 1.5 and not holding then tapped else nil
 			if slot == "tools" then
-				cell = breakTarget(root, nil)
+				aim = breakAimAt(root, screen)
+				cell = if aim then aim.cell else nil
 			elseif State.isBlock(slot) and State.inventory.blocks[slot] > 0 then
-				cell = placeTarget(root, nil)
+				cell = placeTarget(root, screen)
+			end
+		end
+		Controls.breakAim = aim
+		for key, expires in pending do
+			if expires <= os.clock() then
+				pending[key] = nil
 			end
 		end
 		preview.Parent = if cell then workspace else nil
