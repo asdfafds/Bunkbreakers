@@ -151,6 +151,10 @@ local services = {}
 for _, name in { "Players", "ReplicatedStorage", "RunService", "ServerStorage", "Teams" } do
 	services[name] = newInstance(name)
 end
+-- workspace:GetServerTimeNow, on the same clock as os.clock
+function methods.GetServerTimeNow()
+	return now
+end
 function methods.GetPlayers()
 	return table.clone(playerList)
 end
