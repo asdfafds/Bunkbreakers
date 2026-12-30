@@ -34,7 +34,7 @@ local ITEM_ORDER = { "apple", "tnt", "fireball", "speed", "pearl" }
 function State.slots(): { string }
 	local inv = State.inventory
 	local slots = { "sword", "tools" }
-	for _, id in { "hammer", "bow", "crossbow" } do
+	for _, id in { "hammer", "bow", "crossbow", "redBow" } do
 		if inv.owned[id] then
 			table.insert(slots, id)
 		end
