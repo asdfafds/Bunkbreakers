@@ -38,6 +38,8 @@ function Damage.apply(hit: Hit): number?
 		end
 	end
 	if hit.knockback then
+		-- On the ground, the Humanoid would cancel the push straight away.
+		target.humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 		target.root.AssemblyLinearVelocity += hit.knockback
 	end
 	target.humanoid:TakeDamage(damage)
