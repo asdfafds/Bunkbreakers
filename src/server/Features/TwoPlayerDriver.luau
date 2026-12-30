@@ -7,7 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local LIMIT_SECONDS = 95
+local LIMIT_SECONDS = 150
 
 local function run(service: any)
 	local server = script.Parent.Parent
