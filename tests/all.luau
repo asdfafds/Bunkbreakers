@@ -1,4 +1,4 @@
--- Runs every test at once, each in its own process: rules, full match, and one file per feature in tests/specs.
+-- Runs the tests side by side, each in its own process: rules, full match, and one file per feature in tests/specs.
 -- Run with: lune run tests/all
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -10,8 +10,14 @@ for _, file in fs.readDir("tests/specs") do
 		table.insert(files, `tests/specs/{(file:gsub("%.luau$", ""))}`)
 	end
 end
-local failed, left = 0, #files
+-- More at once than this only makes the computer slower.
+local AT_ONCE = 8
+local failed, left, running = 0, #files, 0
 for _, file in files do
+	while running >= AT_ONCE do
+		task.wait(0.02)
+	end
+	running += 1
 	task.spawn(function()
 		local result = process.exec("lune", { "run", file })
 		print(`{if result.ok then "ok  " else "FAIL"} {file}`)
@@ -20,6 +26,7 @@ for _, file in files do
 			print(result.stdout .. result.stderr)
 		end
 		left -= 1
+		running -= 1
 	end)
 end
 while left > 0 do

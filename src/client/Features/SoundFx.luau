@@ -147,7 +147,7 @@ local function addButton()
 	button = Interface.button(Interface.screen, {
 		Name = "Mute",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -8, 0.3, 0),
+		Position = UDim2.new(1, -8, 0, 292), -- just below the practice panel
 		Size = UDim2.fromOffset(84, 30),
 		BackgroundTransparency = 0.25,
 		TextSize = 12,
