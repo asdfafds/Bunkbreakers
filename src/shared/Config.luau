@@ -128,6 +128,7 @@ return {
 		OrbSilver = 3,
 		OrbCount = 6,
 		OrbRespawnSeconds = 12,
+		OrbRadius = 6, -- how close a ghost must get to collect one
 	},
 
 	ShopReach = 16,

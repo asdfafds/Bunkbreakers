@@ -331,7 +331,8 @@ local function onDied(player: Player)
 		local dropped = Inventory.dropOnDeath(state.inventory)
 		local killer = if killerId then Players:GetPlayerByUserId(killerId) else nil
 		local killerState = if killer then Roster.get(killer) else nil
-		if killer and killerState then
+		-- A ghost can still get credit for a hit from before it died, but never the loot.
+		if killer and killerState and not Ghosts.get(killer) then
 			Inventory.addResources(killerState.inventory, dropped)
 			Roster.sendInventory(killer)
 		end
