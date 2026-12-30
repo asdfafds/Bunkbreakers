@@ -88,8 +88,30 @@ return {
 	},
 	Items = {
 		apple = { Name = "Healing Apple", Heal = 30, Cooldown = 1.5 },
-		tnt = { Name = "TNT", FuseSeconds = 3, RadiusCells = 3, BlockPower = 130, Damage = 40, Cooldown = 0.5 },
-		fireball = { Name = "Fireball", Speed = 90, Radius = 11, Damage = 10, Knockback = 75, Cooldown = 1 },
+		tnt = {
+			Name = "TNT",
+			FuseSeconds = 3,
+			RadiusCells = 3,
+			BlockPower = 130,
+			Damage = 40,
+			Cooldown = 0.5,
+			PlaceDistance = 6, -- how far ahead of the player it is set down
+			Knockback = 70,
+			Lift = 0.7, -- extra upward share of the push, so TNT jumps work
+		},
+		fireball = {
+			Name = "Fireball",
+			Speed = 90,
+			Radius = 11,
+			Damage = 10,
+			Knockback = 75,
+			Cooldown = 1,
+			Lifetime = 3,
+			Lift = 0.5,
+			HitRadius = 2.5, -- how close it must pass to an enemy to burst
+			ClayPower = 8,
+			ClayRadius = 5,
+		},
 		speed = { Name = "Speed Potion", Multiplier = 1.3, Seconds = 20, Cooldown = 1 },
 		pearl = { Name = "Teleport Pearl", Speed = 120, Cooldown = 2 },
 	},
