@@ -14,7 +14,7 @@ export type MatchInfo = {
 	winner: string?,
 	practice: boolean,
 	teams: { TeamInfo },
-	members: { [string]: { team: string, status: string } },
+	members: { [string]: { team: string, status: string, respawnIn: number? } },
 	minPlayers: number,
 	mode: string,
 }

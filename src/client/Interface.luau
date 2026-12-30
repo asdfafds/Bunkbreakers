@@ -2,8 +2,11 @@
 -- The whole on-screen interface, built in code: scoreboard, hotbar, ability button, kit picker, shop and notices.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextChatService = game:GetService("TextChatService")
+local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local HudLayout = require(Shared.Rules.HudLayout)
 local Kits = require(Shared.Kits)
 local Net = require(Shared.Net)
 local Shop = require(Shared.Rules.Shop)
@@ -61,32 +64,32 @@ local screen = make("ScreenGui", { Name = "BedWarsPlus", ResetOnSpawn = false },
 -- Features may add their own panels here, and reuse these helpers.
 Interface.screen, Interface.make, Interface.text, Interface.button = screen, make, text, button
 
--- Top: status line and one chip per team
-local status = text(screen, {
+-- Top: status line and one chip per team. layout() places it clear of the chat window.
+local root = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, screen)
+local topBlock = make("Frame", { BackgroundTransparency = 1 }, root)
+local status = text(topBlock, {
 	Size = UDim2.new(1, 0, 0, 26),
-	Position = UDim2.fromOffset(0, 6),
-	TextSize = 20,
+	TextScaled = true,
 	TextStrokeTransparency = 0.5,
 })
+make("UITextSizeConstraint", { MaxTextSize = 20 }, status)
 local teamRow = make("Frame", {
 	BackgroundTransparency = 1,
-	Size = UDim2.new(1, 0, 0, 30),
-	Position = UDim2.fromOffset(0, 36),
-}, screen)
-make("UIListLayout", {
-	FillDirection = Enum.FillDirection.Horizontal,
+	Size = UDim2.new(1, 0, 1, -30),
+	Position = UDim2.fromOffset(0, 30),
+}, topBlock)
+local chipGrid = make("UIGridLayout", {
+	CellPadding = UDim2.fromOffset(6, 4),
 	HorizontalAlignment = Enum.HorizontalAlignment.Center,
-	Padding = UDim.new(0, 6),
 	SortOrder = Enum.SortOrder.LayoutOrder,
 }, teamRow)
 local teamChips: { [string]: TextLabel } = {}
 for i, team in Config.Teams do
 	local chip = text(teamRow, {
-		Size = UDim2.fromOffset(112, 28),
 		BackgroundTransparency = 0.2,
 		BackgroundColor3 = PANEL,
 		TextColor3 = Color3.fromHex(team.Color),
-		TextSize = 13,
+		TextSize = 12,
 		LayoutOrder = i,
 	})
 	round(chip, 8)
@@ -94,46 +97,109 @@ for i, team in Config.Teams do
 end
 
 -- Notices, newest at the bottom
-local notices = make("Frame", {
-	BackgroundTransparency = 1,
-	AnchorPoint = Vector2.new(0.5, 0),
-	Size = UDim2.fromOffset(460, 110),
-	Position = UDim2.new(0.5, 0, 0, 74),
-}, screen)
+local notices = make("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0) }, root)
 make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, notices)
 local noticeOrder = 0
 
--- Bottom: resources, then the hotbar
-local bottom = make("Frame", {
-	BackgroundTransparency = 1,
-	AnchorPoint = Vector2.new(0.5, 1),
-	Size = UDim2.fromOffset(410, 96),
-	Position = UDim2.new(0.5, 0, 1, -10),
-}, screen)
-local resources = text(bottom, { Size = UDim2.new(1, 0, 0, 24), RichText = true, TextStrokeTransparency = 0.5 })
+-- Bottom: resources, then health and armor, then the hotbar
+local bottom = make("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1) }, root)
+local resources = text(bottom, {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.fromScale(0.5, 0),
+	RichText = true,
+	TextScaled = true,
+	TextStrokeTransparency = 0.5,
+})
+make("UITextSizeConstraint", { MaxTextSize = 16 }, resources)
+local vitals = make("Frame", {
+	BackgroundColor3 = PANEL,
+	BackgroundTransparency = 0.2,
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 22),
+}, bottom)
+round(vitals, 6)
+local healthFill = make("Frame", { BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, vitals)
+round(healthFill, 6)
+local vitalsText = text(vitals, {
+	Size = UDim2.fromScale(1, 1),
+	ZIndex = 2,
+	TextScaled = true,
+	TextStrokeTransparency = 0.3,
+})
+make("UITextSizeConstraint", { MaxTextSize = 14 }, vitalsText)
 local hotbar = make("Frame", {
 	BackgroundTransparency = 1,
-	Size = UDim2.new(1, 0, 0, 62),
-	Position = UDim2.fromOffset(0, 30),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 46),
 }, bottom)
-make("UIListLayout", {
-	FillDirection = Enum.FillDirection.Horizontal,
+local grid = make("UIGridLayout", {
 	HorizontalAlignment = Enum.HorizontalAlignment.Center,
-	Padding = UDim.new(0, 6),
 	SortOrder = Enum.SortOrder.LayoutOrder,
 }, hotbar)
-local MAX_SLOTS = 16
-local slotButtons: { TextButton } = {}
-for i = 1, MAX_SLOTS do
-	slotButtons[i] = button(
-		hotbar,
-		{ Size = UDim2.fromOffset(62, 62), LayoutOrder = i, TextSize = 12, Visible = false },
-		function()
-			Controls.select(i)
-		end
-	)
+
+local function fitted(parent: Instance, properties: { [string]: any }, maxSize: number): TextLabel
+	properties.TextScaled = true
+	local label = text(parent, properties)
+	make("UITextSizeConstraint", { MaxTextSize = maxSize, MinTextSize = 7 }, label)
+	return label
 end
-local ability = button(hotbar, { Size = UDim2.fromOffset(74, 62), LayoutOrder = 99, TextSize = 12 }, Controls.ability)
+
+local MAX_SLOTS = 17
+type Slot = { button: TextButton, name: TextLabel, count: TextLabel }
+local slotButtons: { Slot } = {}
+for i = 1, MAX_SLOTS do
+	local slotButton = button(hotbar, { LayoutOrder = i, Text = "", Visible = false }, function()
+		Controls.select(i)
+	end)
+	-- Only 1 to 9 have a key.
+	text(slotButton, {
+		Position = UDim2.fromOffset(4, 2),
+		Size = UDim2.fromOffset(10, 10),
+		Text = if i <= 9 then tostring(i) else "",
+		TextColor3 = MUTED,
+		TextSize = 10,
+	})
+	slotButtons[i] = {
+		button = slotButton,
+		name = fitted(slotButton, { Position = UDim2.fromOffset(2, 12), Size = UDim2.new(1, -4, 1, -26) }, 13),
+		count = fitted(slotButton, { Position = UDim2.new(0, 2, 1, -14), Size = UDim2.new(1, -4, 0, 13) }, 13),
+	}
+end
+local ability = button(hotbar, { LayoutOrder = 99, TextScaled = true }, Controls.ability)
+make("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 7 }, ability)
+
+-- Seconds until you are back, in the middle of the screen
+local respawnText = text(root, {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.36),
+	Size = UDim2.new(1, -16, 0, 40),
+	TextSize = 30,
+	TextStrokeTransparency = 0.3,
+	Visible = false,
+})
+
+-- A screen of its own with no insets, so its offsets are the same as the mouse position.
+local aimScreen = make("ScreenGui", {
+	Name = "BedWarsPlusAim",
+	ResetOnSpawn = false,
+	ScreenInsets = Enum.ScreenInsets.None,
+}, nil)
+local crosshair = make("Frame", {
+	BackgroundTransparency = 1,
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(20, 20),
+	Visible = false,
+}, aimScreen)
+for _, arm in { { 0, 9, 6, 2 }, { 14, 9, 6, 2 }, { 9, 0, 2, 6 }, { 9, 14, 2, 6 }, { 9, 9, 2, 2 } } do
+	local line = make("Frame", {
+		BackgroundColor3 = WHITE,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(arm[1], arm[2]),
+		Size = UDim2.fromOffset(arm[3], arm[4]),
+	}, crosshair)
+	make("UIStroke", { Thickness = 1, Transparency = 0.3 }, line)
+end
+local AIMED = { bow = true, crossbow = true, redBow = true, fireball = true, tnt = true, pearl = true }
 
 -- Kit picker, shown between matches
 local kitPanel = make("Frame", {
@@ -209,6 +275,13 @@ local function clock(seconds: number): string
 	return string.format("%d:%02d", whole // 60, whole % 60)
 end
 
+local snapshotAt, lastMatch = 0, nil :: any
+
+local function respawnSeconds(): number
+	local me = State.me() :: any
+	return HudLayout.secondsLeft(me and me.respawnIn or 0, os.clock() - snapshotAt)
+end
+
 local function statusText(): string
 	local match = State.match
 	if not match then
@@ -224,7 +297,7 @@ local function statusText(): string
 	if not me then
 		return `Match in progress  {clock(match.timer)}. You'll join the next one.`
 	elseif me.status == "respawning" then
-		return "Respawning..."
+		return `Respawning in {respawnSeconds()}`
 	elseif me.status == "out" then
 		return "You're out. Next match soon."
 	elseif match.timer < Config.Match.BedsCollapseAt then
@@ -233,24 +306,118 @@ local function statusText(): string
 	return `Match ends in {clock(Config.Match.HardEndAt - match.timer)}`
 end
 
-local OWNED_NAMES = { hammer = "Hammer", bow = "Bow", crossbow = "Crossbow", tools = "Tools" }
+-- Short enough to read in a small slot.
+local SLOT_NAMES: { [string]: string } = {
+	tools = "Tools",
+	hammer = "Hammer",
+	bow = "Bow",
+	crossbow = "Cross bow",
+	redBow = "Red D. Bow",
+	apple = "Apple",
+	tnt = "TNT",
+	fireball = "Fire ball",
+	speed = "Speed",
+	pearl = "Pearl",
+}
 
-local function slotText(slot: string): string
+-- The slot's name and how many are left.
+local function slotText(slot: string): (string, string)
 	local inventory = State.inventory
 	if slot == "sword" then
-		return Config.Combat.SwordNames[inventory.sword]
+		return (Config.Combat.SwordNames[inventory.sword]:gsub("Red Diamond", "Red D.")), ""
 	elseif State.isBlock(slot) then
-		return `{(Config.Blocks :: any)[slot].Name}\n{inventory.blocks[slot]}`
+		return (Config.Blocks :: any)[slot].Name, tostring(inventory.blocks[slot])
 	elseif inventory.items[slot] then
-		return `{(Config.Items :: any)[slot].Name}\n{inventory.items[slot]}`
-	elseif slot == "bow" or slot == "crossbow" then
-		return `{(OWNED_NAMES :: any)[slot]}\n{inventory.items.arrows}`
+		return SLOT_NAMES[slot] or slot, tostring(inventory.items[slot])
+	elseif (Config.Bows :: any)[slot] then
+		return SLOT_NAMES[slot] or slot, tostring(inventory.items.arrows)
 	end
-	return (OWNED_NAMES :: any)[slot]
+	return SLOT_NAMES[slot] or slot, ""
+end
+
+local function chatCorner(): (number, number)
+	local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
+	if not chat or not chat.Enabled or chat.AbsoluteSize.X <= 0 then
+		return 0, 0
+	end
+	local corner = chat.AbsolutePosition + chat.AbsoluteSize - root.AbsolutePosition
+	return corner.X, corner.Y
+end
+
+local function layout()
+	local size = root.AbsoluteSize
+	if size.X <= 0 then
+		return
+	end
+	local chatRight, chatBottom = chatCorner()
+	local top = HudLayout.top(size.X, chatRight, chatBottom)
+	topBlock.Position = UDim2.fromOffset(top.left, top.top)
+	topBlock.Size = UDim2.fromOffset(top.width, top.height)
+	chipGrid.CellSize = UDim2.fromOffset(top.chipWidth, 28)
+	-- Notices stay in the same column as the status, under the chips.
+	notices.Size = UDim2.fromOffset(math.min(460, top.width), 110)
+	notices.Position = UDim2.fromOffset(top.left + top.width // 2, top.top + top.height + 4)
+
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local bar = HudLayout.hotbar(math.min(#State.slots(), MAX_SLOTS) + 1, size.X, size.Y, touch)
+	grid.CellSize = UDim2.fromOffset(bar.size, bar.size)
+	grid.CellPadding = UDim2.fromOffset(bar.gap, bar.gap)
+	grid.FillDirectionMaxCells = bar.columns
+	hotbar.Size = UDim2.fromOffset(bar.width, bar.height)
+	-- The text above keeps its room even when only a few slots are showing.
+	local width = math.max(bar.width, math.min(340, size.X - 16))
+	resources.Size = UDim2.fromOffset(width, 20)
+	vitals.Size = UDim2.fromOffset(math.min(width, 320), 20)
+	bottom.Size = UDim2.fromOffset(width, 46 + bar.height)
+	bottom.Position = UDim2.new(0.5, 0, 1, -bar.bottom)
+
+	-- The kit picker moves down if the chat would cover it.
+	local half = kitPanel.Size.Y.Offset / 2
+	local y = size.Y / 2
+	if chatRight > 12 then
+		y = math.max(y, math.min(chatBottom + 8 + half, size.Y - half - 4))
+	end
+	kitPanel.Position = UDim2.fromOffset(12, y)
+end
+
+-- Things that change between messages from the server. Runs every frame.
+local function refreshLive()
+	local match, me = State.match, State.me()
+	local waiting = match ~= nil and match.phase == "Playing" and me ~= nil and me.status == "respawning"
+	respawnText.Visible = waiting
+	if waiting then
+		respawnText.Text = `Respawning in {respawnSeconds()}`
+		status.Text = respawnText.Text
+	end
+
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		local tier = State.inventory.armor
+		local fraction = math.clamp(humanoid.Health / math.max(1, humanoid.MaxHealth), 0, 1)
+		healthFill.Size = UDim2.fromScale(fraction, 1)
+		healthFill.BackgroundColor3 = Color3.fromHex(if fraction > 0.35 then "15803D" else "B91C1C")
+		vitalsText.Text = `HP {math.ceil(humanoid.Health)}/{math.ceil(humanoid.MaxHealth)}  |  `
+			.. `{Config.Combat.ArmorNames[tier]} armor {math.round(Config.Combat.ArmorReduction[tier] * 100)}%`
+	end
+
+	local aiming = AIMED[State.selected] == true and State.canAct() and not State.shopOpen
+	crosshair.Visible = aiming
+	if aiming then
+		if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
+			local point = UserInputService:GetMouseLocation()
+			crosshair.Position = UDim2.fromOffset(point.X, point.Y)
+		else
+			crosshair.Position = UDim2.fromScale(0.5, 0.5)
+		end
+	end
 end
 
 function Interface.refresh()
 	local inventory, match = State.inventory, State.match
+	if match ~= lastMatch then
+		lastMatch, snapshotAt = match, os.clock()
+	end
 	status.Text = statusText()
 
 	local playing = match ~= nil and match.phase == "Playing"
@@ -279,14 +446,16 @@ function Interface.refresh()
 	end
 	resources.Text = table.concat(parts, "   ")
 	local slots = State.slots()
-	for i, slotButton in slotButtons do
+	for i, entry in slotButtons do
 		local slot = slots[i]
-		slotButton.Visible = slot ~= nil
+		entry.button.Visible = slot ~= nil
 		if slot then
-			slotButton.Text = `{i}\n{slotText(slot)}`
-			slotButton.BackgroundColor3 = if slot == State.selected then ACTIVE else BUTTON
+			entry.name.Text, entry.count.Text = slotText(slot)
+			entry.button.BackgroundColor3 = if slot == State.selected then ACTIVE else BUTTON
 		end
 	end
+	layout()
+	refreshLive()
 	for id, kitButton in kitButtons do
 		kitButton.BackgroundColor3 = if id == State.kit then ACTIVE else BUTTON
 	end
@@ -307,6 +476,7 @@ function Interface.refresh()
 end
 
 function Interface.refreshAbility()
+	refreshLive()
 	local remaining = State.abilityReadyAt - os.clock()
 	local name = Kits.ById[State.kit].Ability
 	ability.Text = if remaining > 0 then `{name}\n{math.ceil(remaining)}s` else `Q\n{name}`
@@ -361,7 +531,16 @@ function Interface.showHit(damage: number)
 end
 
 function Interface.start()
-	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	screen.Parent, aimScreen.Parent = playerGui, playerGui
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layout)
+	local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
+	if chat then
+		for _, property in { "AbsolutePosition", "AbsoluteSize", "Enabled" } do
+			chat:GetPropertyChangedSignal(property):Connect(layout)
+		end
+	end
 	Interface.refresh()
 end
 

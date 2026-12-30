@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
+local HudLayout = require(Shared.Rules.HudLayout)
 local Net = require(Shared.Net)
 local State = require(script.Parent.State)
 
@@ -236,7 +237,41 @@ local NUMBER_KEYS = {
 	[Enum.KeyCode.Nine] = 9,
 }
 
+-- The wheel also zooms the camera. While you can act, this higher input context takes the wheel for the
+-- hotbar (I and O, or pinching, still zoom). In the lobby, the shop or while out, the wheel zooms as usual.
+local function bindWheel(): InputContext
+	local context = Instance.new("InputContext")
+	context.Name = "HotbarWheel"
+	context.Priority = 3000
+	context.Sink = true
+	context.Enabled = false
+	local action = Instance.new("InputAction")
+	action.Type = Enum.InputActionType.Direction1D
+	action.Parent = context
+	local binding = Instance.new("InputBinding")
+	binding.KeyCode = Enum.KeyCode.MouseWheel
+	binding.Parent = action
+	action.StateChanged:Connect(function(delta: number)
+		local by = HudLayout.wheelStep(delta)
+		if by ~= 0 then
+			step(by)
+		end
+	end)
+	context.Parent = player:WaitForChild("PlayerGui")
+	return context
+end
+
+-- A gamepad has no pointer, so it acts where the crosshair is: the middle of the screen.
+local function padPoint(): Vector2?
+	local camera = workspace.CurrentCamera
+	if camera and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+		return camera.ViewportSize / 2
+	end
+	return nil
+end
+
 function Controls.start()
+	local wheel = bindWheel()
 	UserInputService.InputBegan:Connect(function(input, handled)
 		if handled then
 			return
@@ -266,8 +301,9 @@ function Controls.start()
 	end)
 
 	RunService.RenderStepped:Connect(function()
+		wheel.Enabled = State.canAct() and not State.shopOpen
 		if holding then
-			Controls.use(nil)
+			Controls.use(padPoint())
 		end
 		local root = rootPart()
 		local slot = State.selected

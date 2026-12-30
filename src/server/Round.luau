@@ -125,7 +125,7 @@ local function snapshot()
 	end
 	local members = {}
 	for userId, member in match.members do
-		members[tostring(userId)] = { team = member.team, status = member.status }
+		members[tostring(userId)] = { team = member.team, status = member.status, respawnIn = member.respawnIn }
 	end
 	return {
 		phase = match.phase,
