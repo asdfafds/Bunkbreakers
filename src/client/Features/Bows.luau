@@ -72,7 +72,7 @@ local function shoot(bowId: string, root: BasePart, screen: Vector2?)
 	showReload()
 end
 
-local function part(model: Model, size: Vector3, offset: number, color: Color3, material: Enum.Material): Part
+local function part(model: Model, size: Vector3, at: CFrame, color: Color3, material: Enum.Material): Part
 	local result = Instance.new("Part")
 	result.Anchored = true
 	result.CanCollide = false
@@ -82,41 +82,87 @@ local function part(model: Model, size: Vector3, offset: number, color: Color3, 
 	result.Size = size
 	result.Color = color
 	result.Material = material
-	result.CFrame = CFrame.new(0, 0, offset) -- an arrow points down -Z
+	result.CFrame = at -- an arrow points down -Z
 	result.Parent = model
 	return result
 end
 
-local function newArrow(color: Color3, red: boolean): Model
+-- A point made of two crossed blades, each a thin square turned on its corner.
+local function point(model: Model, width: number, z: number, color: Color3, material: Enum.Material)
+	local edge = width / math.sqrt(2)
+	local at = CFrame.new(0, 0, z)
+	part(model, Vector3.new(edge, 0.08, edge), at * CFrame.Angles(0, math.rad(45), 0), color, material)
+	part(model, Vector3.new(0.08, edge, edge), at * CFrame.Angles(math.rad(45), 0, 0), color, material)
+end
+
+-- Fletching: `count` vanes spread evenly around the shaft.
+local function vanes(model: Model, count: number, height: number, length: number, z: number, color: Color3)
+	for i = 1, count do
+		local at = CFrame.new(0, 0, z) * CFrame.Angles(0, 0, math.rad(360 / count * i)) * CFrame.new(0, height / 2, 0)
+		part(model, Vector3.new(0.06, height, length), at, color, Enum.Material.Fabric)
+	end
+end
+
+local function band(model: Model, width: number, z: number, color: Color3, material: Enum.Material)
+	part(model, Vector3.new(width, width, 0.12), CFrame.new(0, 0, z), color, material)
+end
+
+local function newArrow(look: string, teamColor: Color3): Model
 	local model = Instance.new("Model")
-	model.Name = if red then "RedArrow" else "Arrow"
-	local wood, steel = Color3.fromHex("C49A6C"), Color3.fromHex("E5E7EB")
-	local shaft = part(
-		model,
-		Vector3.new(0.18, 0.18, 2.4),
-		0,
-		if red then RED else wood,
-		if red then Enum.Material.Neon else Enum.Material.Wood
-	)
-	part(
-		model,
-		Vector3.new(0.34, 0.34, 0.45),
-		-1.35,
-		if red then RED else steel,
-		if red then Enum.Material.Neon else Enum.Material.Metal
-	)
-	part(model, Vector3.new(0.7, 0.08, 0.55), 1.1, color, Enum.Material.SmoothPlastic)
-	part(model, Vector3.new(0.08, 0.7, 0.55), 1.1, color, Enum.Material.SmoothPlastic)
+	model.Name = look
+	local steel, dark = Color3.fromHex("E5E7EB"), Color3.fromHex("374151")
+	local metal, neon = Enum.Material.Metal, Enum.Material.Neon
+	local shaft: Part
+	if look == "Bolt" then
+		-- Crossbow: short, thick and iron-bound
+		shaft = part(model, Vector3.new(0.28, 0.28, 1.6), CFrame.identity, dark, metal)
+		point(model, 0.6, -0.95, steel, metal)
+		band(model, 0.4, -0.7, steel, metal)
+		band(model, 0.38, 0.35, steel, metal)
+		vanes(model, 2, 0.34, 0.5, 0.55, teamColor)
+	elseif look == "RedArrow" then
+		-- Red Diamond bow: a glowing crystal head and gold binding
+		local gold = Color3.fromHex("FBBF24")
+		shaft = part(model, Vector3.new(0.16, 0.16, 2.6), CFrame.identity, Color3.fromHex("7F1D1D"), metal)
+		point(model, 0.75, -1.55, RED, neon)
+		part(
+			model,
+			Vector3.new(0.24, 0.24, 0.24),
+			CFrame.new(0, 0, -1.55) * CFrame.Angles(0, 0, math.rad(45)),
+			RED,
+			neon
+		)
+		band(model, 0.28, -1.15, gold, metal)
+		band(model, 0.24, 0.55, gold, metal)
+		band(model, 0.26, 1.32, gold, metal)
+		vanes(model, 3, 0.42, 0.7, 0.95, RED)
+		local sparks = Instance.new("ParticleEmitter")
+		sparks.Color = ColorSequence.new(RED)
+		sparks.Size = NumberSequence.new(0.25, 0)
+		sparks.Lifetime = NumberRange.new(0.2, 0.4)
+		sparks.Rate = 40
+		sparks.Speed = NumberRange.new(0.5, 1.5)
+		sparks.LightEmission = 1
+		sparks.Parent = shaft
+	else
+		-- Bow: a wooden arrow with a steel point, feathers and a nock
+		local wood = Color3.fromHex("C49A6C")
+		shaft = part(model, Vector3.new(0.14, 0.14, 2.4), CFrame.identity, wood, Enum.Material.Wood)
+		point(model, 0.5, -1.38, steel, metal)
+		band(model, 0.22, -1.12, dark, Enum.Material.Fabric)
+		vanes(model, 4, 0.3, 0.6, 0.85, teamColor)
+		band(model, 0.2, 1.22, dark, Enum.Material.SmoothPlastic)
+	end
 	model.PrimaryPart = shaft
 
 	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
-	top.Position, bottom.Position = Vector3.new(0, 0.2, 1.2), Vector3.new(0, -0.2, 1.2)
+	top.Position, bottom.Position = Vector3.new(0, 0.12, 1), Vector3.new(0, -0.12, 1)
 	top.Parent, bottom.Parent = shaft, shaft
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = top, bottom
-	trail.Color = ColorSequence.new(if red then RED else color)
+	trail.Color = ColorSequence.new(if look == "RedArrow" then RED else teamColor)
 	trail.Transparency = NumberSequence.new(0.3, 1)
-	trail.Lifetime = if red then 0.3 else 0.15
+	trail.Lifetime = if look == "RedArrow" then 0.3 else 0.15
 	trail.FaceCamera = true
 	trail.Parent = shaft
 	return model
@@ -151,7 +197,7 @@ local function step()
 	end
 end
 
-local function launched(data: any, red: boolean)
+local function launched(data: any, look: string)
 	local color = Color3.new(1, 1, 1)
 	for _, team in Config.Teams do
 		if team.Id == data.team then
@@ -159,7 +205,7 @@ local function launched(data: any, red: boolean)
 		end
 	end
 	local flight: Flight = {
-		model = newArrow(color, red),
+		model = newArrow(look, color),
 		origin = data.origin,
 		velocity = data.velocity,
 		pull = Vector3.new(0, -data.gravity, 0),
@@ -213,9 +259,9 @@ return {
 			})
 		end
 		Controls.changed.Event:Connect(showReload)
-		for _, name in { "Arrow", "RedArrow" } do
+		for _, name in { "Arrow", "Bolt", "RedArrow" } do
 			Effects.on(name, function(data)
-				launched(data, name == "RedArrow")
+				launched(data, name)
 			end)
 			Effects.on(`{name}End`, ended)
 		end

@@ -17,6 +17,7 @@ local NAMES = {
 	"GiveRed", -- (toUserId: number, count: number)
 	"VoteMode", -- (modeId: string)
 	"SetPractice", -- (kind: string) which practice activity to run
+	"PickBedColor", -- (colorId: string)
 	"GhostMove", -- (direction: Vector3)
 	"GhostPing", -- (targetId: number)
 	"GhostSpook", -- (targetId: number)
@@ -29,6 +30,7 @@ local NAMES = {
 	"AbilityUsed", -- (cooldown: number)
 	"Effect", -- (name: string, data: any) one-off sights and sounds; see client/Effects.luau
 	"Votes", -- ({ [modeId]: number }, chosen: string)
+	"BedColor", -- (state: any) your pick, and what your team's bed is using
 	"Practice", -- (state: any)
 	"GhostState", -- (state: any) ghost info for the ghost themself
 	"Alarm", -- (state: any) your island's alarm went off

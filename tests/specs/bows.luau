@@ -107,8 +107,21 @@ for bowId, bow in Config.Bows do
 	end
 end
 check(count == 3, "three bows")
-check(Config.Bows.redBow.Damage == 40 and Config.Bows.crossbow.Cooldown > Config.Bows.bow.Cooldown, "numbers")
+check(Config.Bows.redBow.Damage == 40 and Config.Bows.crossbow.Cooldown == 1.25, "numbers")
 H.Roster.get(b).inventory.armor = 1
+
+-- Each bow has its own look, and the faster crossbow reload is honoured
+for bowId, look in { bow = "Arrow", crossbow = "Bolt", redBow = "RedArrow" } do
+	reset()
+	send(a, "Shoot", bowId, AHEAD)
+	check(H.sent[#H.sent].args[1] == look, `{bowId} look`)
+end
+reset()
+send(a, "Shoot", "crossbow", AHEAD)
+local before = arrows(a)
+step(1.3)
+send(a, "Shoot", "crossbow", AHEAD)
+check(arrows(a) == before - 1, "crossbow reloads in 1.25 s")
 
 -- Teammates, spawn protection and ghosts
 local function bot(id, team, position, isProtected)

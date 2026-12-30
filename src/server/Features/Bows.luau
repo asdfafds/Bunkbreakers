@@ -10,6 +10,9 @@ local Projectiles = require(script.Parent.Parent.Projectiles)
 local Roster = require(script.Parent.Parent.Roster)
 local Round = require(script.Parent.Parent.Round)
 
+-- What the clients draw for each bow's arrow.
+local LOOKS = { bow = "Arrow", crossbow = "Bolt", redBow = "RedArrow" }
+
 local function onShoot(player: Player, bowId: unknown, aim: unknown)
 	if type(bowId) ~= "string" or typeof(aim) ~= "Vector3" then
 		return
@@ -48,7 +51,7 @@ local function onShoot(player: Player, bowId: unknown, aim: unknown)
 		lifetime = Config.Arrow.Lifetime,
 		owner = player,
 		team = team,
-		effect = if bowId == "redBow" then "RedArrow" else "Arrow",
+		effect = LOOKS[bowId] or "Arrow",
 		onHit = function(target)
 			if target then
 				Damage.apply({
