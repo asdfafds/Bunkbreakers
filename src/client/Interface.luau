@@ -1,13 +1,14 @@
 --!strict
--- The whole on-screen interface, built in code: scoreboard, hotbar, ability button, kit picker, shop and notices.
+-- The whole on-screen interface, built in code: scoreboard, hotbar, ability button, kit picker and notices.
+-- The shop screen lives in ShopPanel.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Kits = require(Shared.Kits)
 local Net = require(Shared.Net)
-local Shop = require(Shared.Rules.Shop)
 local Controls = require(script.Parent.Controls)
+local ShopPanel = require(script.Parent.ShopPanel)
 local State = require(script.Parent.State)
 
 local Interface = {} :: any
@@ -15,7 +16,6 @@ local Interface = {} :: any
 local PANEL = Color3.fromHex("111827")
 local BUTTON = Color3.fromHex("1F2937")
 local ACTIVE = Color3.fromHex("2563EB")
-local MUTED = Color3.fromHex("9CA3AF")
 local WHITE = Color3.new(1, 1, 1)
 
 local function make(className: string, properties: { [string]: any }, parent: Instance?): any
@@ -159,50 +159,14 @@ for i, id in Kits.Order do
 end
 
 -- Shop
-local shop = make("Frame", {
-	BackgroundColor3 = PANEL,
-	BackgroundTransparency = 0.05,
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.48),
-	Size = UDim2.fromOffset(480, 300),
-	Visible = false,
-}, screen)
-round(shop, 12)
-make("UISizeConstraint", { MaxSize = Vector2.new(480, 300) }, shop)
-text(shop, { Size = UDim2.new(1, 0, 0, 36), Text = "Shop", TextSize = 20 })
-local list = make("ScrollingFrame", {
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	Position = UDim2.fromOffset(10, 40),
-	Size = UDim2.new(1, -20, 1, -50),
-	AutomaticCanvasSize = Enum.AutomaticSize.Y,
-	CanvasSize = UDim2.new(),
-	ScrollBarThickness = 6,
-}, shop)
-make("UIGridLayout", {
-	CellSize = UDim2.fromOffset(144, 60),
-	CellPadding = UDim2.fromOffset(6, 6),
-	SortOrder = Enum.SortOrder.LayoutOrder,
-}, list)
-local shopButtons: { [string]: TextButton } = {}
-for i, item in Shop.Items do
-	shopButtons[item.Id] = button(list, { LayoutOrder = i }, function()
-		Net.Buy:FireServer(item.Id)
-	end)
-end
+local shop = ShopPanel.create(screen, { make = make, text = text, button = button }, function()
+	Interface.setShopOpen(false)
+end)
 
 function Interface.setShopOpen(open: boolean)
 	State.shopOpen = open and State.canAct()
-	shop.Visible = State.shopOpen
+	shop.setOpen(State.shopOpen)
 end
-button(shop, {
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -6, 0, 4),
-	Size = UDim2.fromOffset(56, 30),
-	Text = "Close",
-}, function()
-	Interface.setShopOpen(false)
-end)
 
 local function clock(seconds: number): string
 	local whole = math.max(0, math.floor(seconds))
@@ -292,19 +256,7 @@ function Interface.refresh()
 		kitButton.BackgroundColor3 = if id == State.kit then ACTIVE else BUTTON
 	end
 
-	local team = State.myTeam()
-	for _, item in Shop.Items do
-		local price = Shop.price(item, if team then team.upgrades else Shop.newUpgrades())
-		local owned = Shop.isOwned(item, inventory)
-		local itemButton = shopButtons[item.Id]
-		local detail = if owned
-			then "Owned"
-			elseif price then `{price} {(Config.Resources :: any)[item.Currency].Name}`
-			else "Maxed out"
-		itemButton.Text = `{item.Name}\n{detail}`
-		local affordable = not owned and price ~= nil and held[item.Currency] >= price
-		itemButton.TextColor3 = if affordable then WHITE else MUTED
-	end
+	shop.refresh()
 end
 
 function Interface.refreshAbility()

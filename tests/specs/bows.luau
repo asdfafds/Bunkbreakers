@@ -205,9 +205,14 @@ reset()
 send(a, "Shoot", "redBow", AHEAD)
 check(Projectiles.count() == 1, "in flight")
 check(H.sent[#H.sent].args[1] == "RedArrow", "red arrow look")
+local sentBefore = #H.sent
 Signals.WorldReset.fire()
 check(Projectiles.count() == 0, "cleared on reset")
-check(H.sent[#H.sent].args[1] == "RedArrowEnd", "clients told")
+local told = false
+for i = sentBefore + 1, #H.sent do
+	told = told or H.sent[i].args[1] == "RedArrowEnd"
+end
+check(told, "clients told")
 step(1)
 check(health(b) == 100, "a cleared arrow hurts nobody")
 send(a, "Shoot", "bow", AHEAD)
