@@ -194,6 +194,25 @@ function Round.sendToLobby(player: Player)
 	spawnInLobby(player)
 end
 
+-- Studs from the spawn for each teammate: the middle, then the corners of the clear 3x3 around it.
+local SPREAD = {
+	Vector3.zero,
+	Vector3.new(-3, 0, -3),
+	Vector3.new(3, 0, 3),
+	Vector3.new(3, 0, -3),
+	Vector3.new(-3, 0, 3),
+}
+
+local function spawnSpread(player: Player, team: string): Vector3
+	local before = 0
+	for userId, member in match.members do
+		if member.team == team and userId < player.UserId then
+			before += 1
+		end
+	end
+	return SPREAD[before % #SPREAD + 1]
+end
+
 local function spawnInBase(player: Player, team: string)
 	local state = Roster.get(player)
 	if state then
@@ -202,7 +221,7 @@ local function spawnInBase(player: Player, team: string)
 	end
 	for _, base in Map.Bases do
 		if base.team == team then
-			spawnAt(player, Grid.standing(base.spawn), team)
+			spawnAt(player, Grid.standing(base.spawn) + spawnSpread(player, team), team)
 		end
 	end
 end
