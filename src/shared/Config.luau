@@ -113,7 +113,7 @@ return {
 			ClayRadius = 5,
 		},
 		speed = { Name = "Speed Potion", Multiplier = 1.3, Seconds = 20, Cooldown = 1 },
-		pearl = { Name = "Teleport Pearl", Speed = 120, Cooldown = 2 },
+		pearl = { Name = "Teleport Pearl", Speed = 120, Gravity = 90, MaxSeconds = 5, Cooldown = 2 },
 	},
 
 	Resources = {
