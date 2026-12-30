@@ -108,6 +108,7 @@ return {
 	GeneratorBoost = 1.5, -- silver and diamond only
 	PickupRadius = 7,
 	GiveRadius = 20, -- how close teammates must be to hand over red diamonds
+	GiveCooldown = 0.5,
 
 	Upgrades = {
 		edge = { Name = "Sharp Edges", PerLevel = 0.1, Costs = { 4, 8 } },

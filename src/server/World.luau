@@ -93,6 +93,7 @@ function World.addGenerator(resource: string, cell: Cell): TextLabel
 	local position = Grid.toWorld(cell) - Vector3.new(0, SIZE / 2 - 0.15, 0)
 	local pad = newPart("Generator", Vector3.new(SIZE, 0.3, SIZE), position, RESOURCE_COLORS[resource], "Neon")
 	pad.CanCollide = false
+	pad:SetAttribute("Resource", resource) -- for the client's gem
 	pad.Parent = mapFolder
 	return label(pad, resource, RESOURCE_COLORS[resource])
 end
