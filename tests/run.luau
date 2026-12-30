@@ -166,6 +166,7 @@ test("prices match the agreed list", function()
 		armor5 = "35 red",
 		bow = "180 silver",
 		crossbow = "10 diamond",
+		redBow = "15 red",
 		arrows = "50 silver x8",
 		shovel = "30 silver",
 		axe = "40 silver",
@@ -183,7 +184,18 @@ test("prices match the agreed list", function()
 		eq(`{item.Cost} {item.Currency}` .. (if item.Count then ` x{item.Count}` else ""), text, id)
 	end
 	eq(table.concat(Config.Combat.SwordDamage, ","), "15,20,27,36,45")
+	eq(Config.Bows.bow.Damage, 20)
+	eq(Config.Bows.crossbow.Damage, 32)
+	eq(Config.Bows.redBow.Damage, 40)
 	eq(table.concat(Config.Combat.ArmorReduction, ","), "0.05,0.18,0.3,0.43,0.55")
+end)
+
+test("dearer bows deal more damage over time", function()
+	local function rate(bow: { Damage: number, Cooldown: number }): number
+		return bow.Damage / bow.Cooldown
+	end
+	assert(rate(Config.Bows.crossbow) > rate(Config.Bows.bow), "crossbow beats bow")
+	assert(rate(Config.Bows.redBow) > rate(Config.Bows.crossbow), "red diamond bow beats crossbow")
 end)
 
 test("the right tool is needed, and helps", function()
