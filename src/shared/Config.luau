@@ -83,7 +83,7 @@ return {
 
 	Bows = {
 		bow = { Damage = 20, Cooldown = 0.9, Speed = 170 },
-		crossbow = { Damage = 32, Cooldown = 2.4, Speed = 230 },
+		crossbow = { Damage = 32, Cooldown = 1.25, Speed = 230 },
 		redBow = { Damage = 40, Cooldown = 1.2, Speed = 200 },
 	},
 	Items = {
