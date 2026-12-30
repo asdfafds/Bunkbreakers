@@ -190,6 +190,14 @@ test("prices match the agreed list", function()
 	eq(table.concat(Config.Combat.ArmorReduction, ","), "0.05,0.18,0.3,0.43,0.55")
 end)
 
+test("dearer bows deal more damage over time", function()
+	local function rate(bow: { Damage: number, Cooldown: number }): number
+		return bow.Damage / bow.Cooldown
+	end
+	assert(rate(Config.Bows.crossbow) > rate(Config.Bows.bow), "crossbow beats bow")
+	assert(rate(Config.Bows.redBow) > rate(Config.Bows.crossbow), "red diamond bow beats crossbow")
+end)
+
 test("the right tool is needed, and helps", function()
 	local none, all = Inventory.new().owned, Inventory.new().owned
 	for id in all do
