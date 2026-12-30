@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit",
+      "Write",
+      "WebSearch",
+      "Bash(rokit *)",
+      "Bash(rojo *)",
+      "Bash(wally *)",
+      "Bash(lune *)",
+      "Bash(selene *)",
+      "Bash(stylua *)",
+      "Bash(luau-lsp *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ]
+  }
+}
