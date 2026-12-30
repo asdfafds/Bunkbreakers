@@ -1,6 +1,5 @@
 --!strict
 -- Shooting, the reload bar, and drawing arrows from what the server says about them.
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")

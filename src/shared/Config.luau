@@ -82,10 +82,12 @@ return {
 	},
 
 	Bows = {
-		bow = { Damage = 20, Cooldown = 0.9, Speed = 170 },
-		crossbow = { Damage = 32, Cooldown = 2.4, Speed = 230 },
-		redBow = { Damage = 40, Cooldown = 1.2, Speed = 200 },
+		bow = { Damage = 20, Cooldown = 0.9, Speed = 170, Knockback = 20 },
+		crossbow = { Damage = 32, Cooldown = 2.4, Speed = 230, Knockback = 28 },
+		redBow = { Damage = 40, Cooldown = 1.2, Speed = 200, Knockback = 24 },
 	},
+	-- Radius is how close an arrow must pass to a body to hit it.
+	Arrow = { Gravity = 50, Radius = 2, Lifetime = 4, KnockbackUp = 10, EyeHeight = 1.5 },
 	Items = {
 		apple = { Name = "Healing Apple", Heal = 30, Cooldown = 1.5 },
 		tnt = { Name = "TNT", FuseSeconds = 3, RadiusCells = 3, BlockPower = 130, Damage = 40, Cooldown = 0.5 },
