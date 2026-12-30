@@ -114,7 +114,12 @@ return {
 		forge = { Name = "Better Forge", PerLevel = 0.5, Costs = { 3, 6 } },
 		alarm = { Name = "Bed Alarm", PerLevel = 1, Costs = { 2 } },
 	},
-	Alarm = { Cooldown = 12 },
+	Alarm = {
+		Cooldown = 12, -- per enemy
+		Margin = 2, -- cells around the island, to catch bridges arriving at it
+		Headroom = 10, -- cells above the ground
+		ShowSeconds = 4,
+	},
 
 	Ghosts = {
 		Delay = 3,
