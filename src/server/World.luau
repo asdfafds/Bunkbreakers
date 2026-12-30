@@ -48,10 +48,47 @@ local function newPart(name: string, size: Vector3, position: Vector3, color: Co
 	return part
 end
 
-local function addBox(box: Map.Box, name: string)
+local function addBox(box: Map.Box, name: string, parent: Instance)
 	local min, max = Grid.toWorld(box.min), Grid.toWorld(box.max)
 	local part = newPart(name, max - min + Vector3.one * SIZE, (min + max) / 2, Color3.fromHex(box.color), box.material)
-	part.Parent = mapFolder
+	part.Parent = parent
+end
+
+local function addDecor(decor: Map.Decor, name: string, parent: Instance, solid: boolean)
+	local position = Vector3.new(decor.at.x, decor.at.y, decor.at.z) * SIZE
+	local size = Vector3.new(decor.size.x, decor.size.y, decor.size.z) * SIZE
+	local part = newPart(name, size, position, Color3.fromHex(decor.color), decor.material)
+	part.CFrame = CFrame.new(position) * CFrame.Angles(0, math.rad(decor.yaw), 0)
+	if decor.ball then
+		part.Shape = Enum.PartType.Ball
+	end
+	part.Transparency = decor.transparency
+	part.CanCollide = solid
+	-- Scenery must not catch aim rays or count as a filled cell.
+	part.CanQuery = solid
+	part.CanTouch = false
+	-- Only the big pieces are worth a shadow on a phone.
+	part.CastShadow = not solid and math.max(size.X, size.Y, size.Z) >= 6
+	part.Parent = parent
+end
+
+-- Extras on a generator pad: a dark plate and a small floating gem.
+local function decorateGenerator(cell: Cell, color: Color3)
+	local centre = Grid.toWorld(cell)
+	local floor = centre.Y - SIZE / 2
+	local function extra(size: Vector3, y: number, yaw: number, tint: Color3, materialName: string)
+		local position = Vector3.new(centre.X, y, centre.Z)
+		local part = newPart("GeneratorTrim", size, position, tint, materialName)
+		part.CFrame = CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0)
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Parent = mapFolder
+	end
+	extra(Vector3.new(SIZE * 1.5, 0.12, SIZE * 1.5), floor + 0.06, 0, Color3.fromHex("374151"), "Slate")
+	extra(Vector3.new(SIZE * 1.3, 0.14, SIZE * 1.3), floor + 0.08, 45, Color3.fromHex("6B7280"), "Slate")
+	extra(Vector3.one * 0.8, floor + 2.2, 45, color, "Neon")
 end
 
 local function label(parent: BasePart, text: string, color: Color3): TextLabel
@@ -94,15 +131,31 @@ function World.addGenerator(resource: string, cell: Cell): TextLabel
 	local pad = newPart("Generator", Vector3.new(SIZE, 0.3, SIZE), position, RESOURCE_COLORS[resource], "Neon")
 	pad.CanCollide = false
 	pad.Parent = mapFolder
+	decorateGenerator(cell, RESOURCE_COLORS[resource])
 	return label(pad, resource, RESOURCE_COLORS[resource])
 end
 
 function World.build()
+	-- Persistent, so streaming can never leave a player without ground that has not arrived yet.
+	local ground = Instance.new("Model")
+	ground.Name = "Ground"
+	ground.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	for _, box in Map.Boxes do
 		rules:fillMap(box.min, box.max)
-		addBox(box, "Ground")
+		addBox(box, "Ground", ground)
 	end
-	addBox(Map.Lobby, "Lobby")
+	addBox(Map.Lobby, "Lobby", ground)
+	for _, wall in Map.LobbyWalls do
+		addDecor(wall, "LobbyWall", ground, true)
+	end
+	ground.Parent = mapFolder
+
+	local scenery = Instance.new("Folder")
+	scenery.Name = "Scenery"
+	for _, decor in Map.Decor do
+		addDecor(decor, "Scenery", scenery, false)
+	end
+	scenery.Parent = mapFolder
 
 	for _, spot in Map.Generators do
 		reserveColumn(spot.cell, 0, 3)
