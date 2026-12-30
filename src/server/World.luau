@@ -152,6 +152,10 @@ local function spawnParts(entry: BlockWorld.Entry)
 			position -= Vector3.new(0, SIZE * 0.25, 0)
 		end
 		local part = newPart(entry.kind, size, position, color, info.Material)
+		-- The client's break bar reads these.
+		part:SetAttribute("Hp", entry.hp)
+		part:SetAttribute("MaxHp", entry.maxHp)
+		part:SetAttribute("Team", entry.team)
 		partsByKey[BlockWorld.key(cell)] = part
 		part.Parent = blockFolder
 	end
@@ -221,6 +225,7 @@ function World.damage(cell: Cell, power: number, team: string): (string, BlockWo
 			local part = partsByKey[BlockWorld.key(entryCell)]
 			if part then
 				part.Transparency = 0.5 * (1 - entry.hp / entry.maxHp)
+				part:SetAttribute("Hp", entry.hp)
 			end
 		end
 	end
