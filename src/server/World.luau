@@ -262,6 +262,24 @@ function World.removeBed(team: string)
 	end
 end
 
+-- Puts one team's bed back, replacing anything built where it stood.
+function World.addBed(team: string)
+	for _, base in Map.Bases do
+		if base.team == team then
+			for _, cell in base.bed do
+				local entry = rules:get(cell)
+				if entry and entry.breakable and entry.kind ~= "bed" then
+					rules:remove(entry)
+					removeParts(entry)
+				end
+			end
+			if not rules:get(base.bed[1]) then
+				spawnParts(rules:set(table.clone(base.bed), "bed", base.team, Config.Blocks.bed.Hp))
+			end
+		end
+	end
+end
+
 -- Clears every placed block, then puts back the beds that should exist.
 function World.reset(beds: { [string]: boolean })
 	local seen: { [BlockWorld.Entry]: boolean } = {}

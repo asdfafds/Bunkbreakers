@@ -131,6 +131,14 @@ return {
 		OrbRespawnSeconds = 12,
 	},
 
+	Practice = {
+		RespawnSeconds = 1.5,
+		ClayStock = 64, -- topped back up all the time while bridging
+		BotRespawnSeconds = 3,
+		RebuildSeconds = 3, -- after you break the practice bed
+		OpponentNoticeSeconds = 10, -- warning before practice ends because someone joined
+	},
+
 	ShopReach = 16,
 	VentSpeed = 112,
 	VentCooldown = 1,
