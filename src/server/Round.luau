@@ -438,6 +438,10 @@ local function stepGenerators(dt: number)
 			end
 		end
 		local text = `{(Config.Resources :: any)[live.gen.resource].Name} {live.gen.stored}/{live.gen.cap}`
+		if live.gen.resource ~= "silver" then -- silver comes too fast to be worth counting down
+			local left = math.ceil((live.gen.interval - live.gen.elapsed) / rate - 1e-6)
+			text ..= if live.gen.stored >= live.gen.cap then "\nFull" else `\nNext in {math.max(1, left)}s`
+		end
 		if live.label.Text ~= text then
 			live.label.Text = text
 		end
