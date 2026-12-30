@@ -301,6 +301,25 @@ function Round.breakBed(team: string, by: Player)
 	handle(match:breakBed(team, by.UserId))
 end
 
+-- The next three do nothing outside a practice match.
+function Round.setPracticeRespawn(seconds: number)
+	if Round.isPractice() then
+		match.quickRespawn = seconds
+	end
+end
+
+function Round.restoreBed(team: string)
+	if Round.isPractice() then
+		match.beds[team] = true
+		World.addBed(team)
+		Round.broadcast()
+	end
+end
+
+function Round.endPractice()
+	handle(match:endPractice())
+end
+
 -- For anyone without a place in the match: waiting, spectating or knocked out.
 local function returnToLobby(player: Player)
 	local out = match.members[player.UserId]

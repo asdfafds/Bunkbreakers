@@ -21,6 +21,7 @@ export type Match = typeof(setmetatable(
 		winner: string?,
 		boosted: boolean,
 		collapsed: boolean,
+		quickRespawn: number?, -- practice only: you always come back, this many seconds after dying
 	},
 	Match
 ))
@@ -35,6 +36,7 @@ function Match.new(): Match
 		winner = nil :: string?,
 		boosted = false,
 		collapsed = false,
+		quickRespawn = nil :: number?,
 	}, Match)
 end
 
@@ -55,6 +57,7 @@ function Match.begin(self: Match, assignment: { [number]: string })
 	self.phase = "Playing"
 	self.timer = 0
 	self.winner = nil
+	self.quickRespawn = nil
 	self.boosted, self.collapsed = false, false
 	self.beds, self.members = {}, {}
 
@@ -107,15 +110,25 @@ local function checkWin(self: Match, events: { Event })
 	end
 end
 
+-- Stops a practice match early, so that a real one can start.
+function Match.endPractice(self: Match): { Event }
+	local events: { Event } = {}
+	if self.phase == "Playing" and self.practice then
+		finish(self, nil, events)
+	end
+	return events
+end
+
 function Match.playerDied(self: Match, player: number, by: number?): { Event }
 	local events: { Event } = {}
 	local member = self.members[player]
 	if self.phase ~= "Playing" or not member or member.status ~= "alive" then
 		return events
 	end
-	if self.beds[member.team] then
+	local quick = if self.practice then self.quickRespawn else nil
+	if quick or self.beds[member.team] then
 		member.status = "respawning"
-		member.respawnIn = Config.Match.RespawnSeconds
+		member.respawnIn = quick or Config.Match.RespawnSeconds
 	else
 		member.status = "out"
 	end
