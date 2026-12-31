@@ -4,7 +4,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
-local Map = require(Shared.Maps.Updraft)
+local ActiveMap = require(Shared.Maps.Active)
+local Map = ActiveMap.Map
 local OrbPath = require(Shared.Rules.OrbPath)
 local Effects = require(script.Parent.Parent.Effects)
 
@@ -13,6 +14,9 @@ local COLOR = Color3.fromHex("A5F3FC")
 type Shown = { part: Part, path: OrbPath.Path, start: number }
 
 local region = OrbPath.region(Map.Bounds, Config.CellSize)
+ActiveMap.onChange(function()
+	region = OrbPath.region(Map.Bounds, Config.CellSize)
+end)
 local shown: { [number]: Shown } = {}
 local folder: Folder
 local drawing: RBXScriptConnection? = nil

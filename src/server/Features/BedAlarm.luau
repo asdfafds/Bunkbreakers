@@ -8,7 +8,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
 local Island = require(Shared.Rules.Island)
-local Map = require(Shared.Maps.Updraft)
+local ActiveMap = require(Shared.Maps.Active)
+local Map = ActiveMap.Map
 local Net = require(Shared.Net)
 local Ghosts = require(script.Parent.Parent.Ghosts)
 local Round = require(script.Parent.Parent.Round)
@@ -88,16 +89,22 @@ local function reset()
 	end
 end
 
+local function watchBases()
+	table.clear(watches)
+	for _, base in Map.Bases do
+		table.insert(watches, {
+			team = base.team,
+			island = Island.new(Map.Boxes, base.bed, Map.Bounds, Config.Alarm.Margin, Config.Alarm.Headroom),
+			inside = {} :: { [number]: boolean },
+			alertedAt = {} :: { [number]: number },
+		})
+	end
+end
+
 return {
 	start = function()
-		for _, base in Map.Bases do
-			table.insert(watches, {
-				team = base.team,
-				island = Island.new(Map.Boxes, base.bed, Map.Bounds, Config.Alarm.Margin, Config.Alarm.Headroom),
-				inside = {} :: { [number]: boolean },
-				alertedAt = {} :: { [number]: number },
-			})
-		end
+		watchBases()
+		ActiveMap.onChange(watchBases)
 		Signals.Step.on(step)
 		Signals.MatchStarted.on(reset)
 		Signals.WorldReset.on(reset)

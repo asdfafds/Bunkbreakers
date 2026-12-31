@@ -108,7 +108,9 @@ local function act(player)
 		end
 	elseif roll <= 55 and theirs then
 		H.moveTo(player, theirs.Position + Vector3.new(0, 0, 5))
-		H.send(player, "Swing", Vector3.new(0, 0, -1), pick({ "sword", "hammer" }))
+		local weapon = pick({ "sword", "hammer" })
+		H.send(player, "Equip", weapon)
+		H.send(player, "Swing", Vector3.new(0, 0, -1), weapon)
 	elseif roll <= 68 then
 		local bed = H.baseOf(pick(Config.Teams).Id).bed[1]
 		H.moveTo(player, Grid.toWorld(bed) + Vector3.new(0, 5, 0))

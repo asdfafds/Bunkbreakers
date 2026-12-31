@@ -9,7 +9,8 @@ local Combat = require(Shared.Rules.Combat)
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
 local Kits = require(Shared.Kits)
-local Map = require(Shared.Maps.Updraft)
+local ActiveMap = require(Shared.Maps.Active)
+local Map = ActiveMap.Map
 local Net = require(Shared.Net)
 local Shop = require(Shared.Rules.Shop)
 local Abilities = require(script.Parent.Abilities)
@@ -52,7 +53,14 @@ local function onSwing(player: Player, rawAim: unknown, weapon: unknown)
 	if not (team and state and aim and root) then
 		return
 	end
-	local hammer = weapon == "hammer" and state.inventory.owned.hammer
+	-- Only the weapon in hand can hit, or a cheater could pick the best one for every swing.
+	if (weapon ~= "sword" and weapon ~= "hammer") or weapon ~= state.equipped then
+		return
+	end
+	local hammer = weapon == "hammer"
+	if hammer and not state.inventory.owned.hammer then
+		return
+	end
 	if not Roster.tryUse(state, "swing", Config.Combat.SwingCooldown) then
 		return
 	end

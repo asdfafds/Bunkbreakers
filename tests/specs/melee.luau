@@ -154,6 +154,7 @@ local humanoid = b.Character:FindFirstChildOfClass("Humanoid")
 local function hit(weapon)
 	step(1)
 	humanoid.Health = 100
+	send(a, "Equip", weapon)
 	send(a, "Swing", H.Vector3.new(0, 0, 1), weapon)
 	return 100 - humanoid.Health
 end

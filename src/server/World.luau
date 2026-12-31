@@ -6,7 +6,9 @@ local BlockWorld = require(Shared.Rules.BlockWorld)
 local BedModel = require(Shared.BedModel)
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
-local Map = require(Shared.Maps.Updraft)
+local ActiveMap = require(Shared.Maps.Active)
+local Map = ActiveMap.Map
+local Lobby = require(Shared.Maps.Lobby)
 local BedDecor = require(script.Parent.BedDecor)
 local Signals = require(script.Parent.Signals)
 
@@ -50,13 +52,13 @@ local function newPart(name: string, size: Vector3, position: Vector3, color: Co
 	return part
 end
 
-local function addBox(box: Map.Box, name: string, parent: Instance)
+local function addBox(box: ActiveMap.Box, name: string, parent: Instance)
 	local min, max = Grid.toWorld(box.min), Grid.toWorld(box.max)
 	local part = newPart(name, max - min + Vector3.one * SIZE, (min + max) / 2, Color3.fromHex(box.color), box.material)
 	part.Parent = parent
 end
 
-local function addDecor(decor: Map.Decor, name: string, parent: Instance, solid: boolean)
+local function addDecor(decor: ActiveMap.Decor, name: string, parent: Instance, solid: boolean)
 	local position = Vector3.new(decor.at.x, decor.at.y, decor.at.z) * SIZE
 	local size = Vector3.new(decor.size.x, decor.size.y, decor.size.z) * SIZE
 	local part = newPart(name, size, position, Color3.fromHex(decor.color), decor.material)
@@ -171,7 +173,22 @@ function World.addGenerator(resource: string, cell: Cell): TextLabel
 	return label(pad, resource, RESOURCE_COLORS[resource])
 end
 
-function World.build()
+-- The lobby is separate from the map, so people can stand in it while the map below is swapped.
+local function buildLobby()
+	local lobby = Instance.new("Model")
+	lobby.Name = "Lobby"
+	lobby.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	addBox(Lobby.Box, "Lobby", lobby)
+	for _, wall in Lobby.Walls do
+		addDecor(wall, "LobbyWall", lobby, true)
+	end
+	for _, decor in Lobby.Decor do
+		addDecor(decor, "Scenery", lobby, false)
+	end
+	lobby.Parent = mapFolder
+end
+
+local function buildMap()
 	-- Persistent, so streaming can never leave a player without ground that has not arrived yet.
 	local ground = Instance.new("Model")
 	ground.Name = "Ground"
@@ -179,10 +196,6 @@ function World.build()
 	for _, box in Map.Boxes do
 		rules:fillMap(box.min, box.max)
 		addBox(box, "Ground", ground)
-	end
-	addBox(Map.Lobby, "Lobby", ground)
-	for _, wall in Map.LobbyWalls do
-		addDecor(wall, "LobbyWall", ground, true)
 	end
 	ground.Parent = mapFolder
 
@@ -361,6 +374,31 @@ function World.blast(center: Vector3, radiusCells: number, power: number, team: 
 end
 
 -- Recolours a team's bed, now and whenever it is rebuilt this match.
+-- Tells clients which map to use, and sets what the engine itself needs to know about it.
+local function announceMap()
+	workspace:SetAttribute("Map", Map.Id)
+	workspace.Gravity = Config.Gravity * (Map.Gravity or 1)
+end
+
+function World.build()
+	buildLobby()
+	buildMap()
+	announceMap()
+end
+
+-- Replaces the map, and everything built on it, with the one that is now active.
+function World.rebuild()
+	World.reset({})
+	for _, child in mapFolder:GetChildren() do
+		if child.Name ~= "Lobby" then
+			child:Destroy()
+		end
+	end
+	rules = BlockWorld.new(Map.Bounds)
+	buildMap()
+	announceMap()
+end
+
 function World.setBedColor(team: string, colorId: string): boolean
 	return BedDecor.setColor(team, colorId)
 end

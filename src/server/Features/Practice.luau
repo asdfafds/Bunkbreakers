@@ -6,7 +6,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
 local Inventory = require(Shared.Rules.Inventory)
-local Map = require(Shared.Maps.Updraft)
+local ActiveMap = require(Shared.Maps.Active)
+local Map = ActiveMap.Map
 local Net = require(Shared.Net)
 local Course = require(Shared.Rules.PracticeCourse)
 local Roster = require(script.Parent.Parent.Roster)
@@ -53,7 +54,7 @@ local function bots(): any
 	return if ok then result else nil
 end
 
-local function baseOf(team: string): Map.Base
+local function baseOf(team: string): ActiveMap.Base
 	for _, base in Map.Bases do
 		if base.team == team then
 			return base

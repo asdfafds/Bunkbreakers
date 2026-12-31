@@ -83,8 +83,8 @@ local function kill(killer, victim)
 	local limit = 0
 	while victim.Character.Humanoid.Health > 0 do
 		moveTo(killer, rootOf(victim).Position + Vector3.new(0, 0, 5))
-		send(killer, "Swing", Vector3.new(0, 0, -1))
-		send(killer, "Swing", Vector3.new(0, 0, -1)) -- spam is ignored
+		send(killer, "Swing", Vector3.new(0, 0, -1), "sword")
+		send(killer, "Swing", Vector3.new(0, 0, -1), "sword") -- spam is ignored
 		step(0.5)
 		limit += 1
 		check(limit < 60, "kill took too long")
@@ -104,7 +104,7 @@ check(near(rootOf(b).Position, Grid.standing(baseB.spawn)), "respawned at base")
 
 -- Spawn protection
 moveTo(a, rootOf(b).Position + Vector3.new(0, 0, 5))
-send(a, "Swing", Vector3.new(0, 0, -1))
+send(a, "Swing", Vector3.new(0, 0, -1), "sword")
 check(b.Character.Humanoid.Health == 100, "spawn protection")
 
 -- Vent and ability

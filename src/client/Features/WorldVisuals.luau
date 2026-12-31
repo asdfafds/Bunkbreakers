@@ -8,7 +8,8 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
-local Map = require(Shared.Maps.Updraft)
+local ActiveMap = require(Shared.Maps.Active)
+local Map = ActiveMap.Map
 local Effects = require(script.Parent.Parent.Effects)
 
 local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -174,6 +175,11 @@ local function bedBurst(position: Vector3, teamId: string)
 end
 
 local function buildWind()
+	for _, child in folder:GetChildren() do
+		if child.Name == "Wind" then
+			child:Destroy()
+		end
+	end
 	for _, cell in Map.Vents do
 		local base = localPart(Vector3.new(Config.CellSize * 0.8, 0.2, Config.CellSize * 0.8))
 		base.Name = "Wind"
@@ -257,6 +263,7 @@ return {
 		folder.Parent = workspace
 		buildSky()
 		buildWind()
+		ActiveMap.onChange(buildWind)
 		buildBursts()
 		Effects.on("FxBlockBroken", function(data)
 			local color, material = colorOf(data.kind, data.team)

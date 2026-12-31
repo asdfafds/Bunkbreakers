@@ -46,11 +46,20 @@ Targets.addBot(-1, function()
 	}
 end)
 H.moveTo(a, H.Vector3.new(0, 100, 0))
-send(a, "Swing", H.Vector3.new(0, 0, 1), "hammer")
-check(math.abs(humanoid.Health - (100 - 15 * 0.57)) < 1e-4, "no hammer owned, so the sword is used")
-H.Roster.get(a).inventory.owned.hammer = true
+send(a, "Swing", H.Vector3.new(0, 0, 1), "sword")
+check(math.abs(humanoid.Health - (100 - 15 * 0.57)) < 1e-4, "sword damage")
 humanoid.Health = 100
 step(1)
+send(a, "Equip", "hammer")
+send(a, "Swing", H.Vector3.new(0, 0, 1), "hammer")
+check(humanoid.Health == 100, "no hammer owned, no hit")
+H.Roster.get(a).inventory.owned.hammer = true
+send(a, "Equip", "clay")
+send(a, "Swing", H.Vector3.new(0, 0, 1), "hammer")
+send(a, "Swing", H.Vector3.new(0, 0, 1), "sword")
+send(a, "Swing", H.Vector3.new(0, 0, 1))
+check(humanoid.Health == 100, "only the weapon in hand can hit")
+send(a, "Equip", "hammer")
 send(a, "Swing", H.Vector3.new(0, 0, 1), "hammer")
 check(math.abs(humanoid.Health - (100 - 22 * 1.15 * 0.57)) < 1e-4, "hammer bonus")
 

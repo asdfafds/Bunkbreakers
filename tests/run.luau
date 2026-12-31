@@ -343,7 +343,6 @@ test("map: spots stand on solid ground, in clear and buildable space", function(
 	for _, vent in Map.Vents do
 		standsClear(vent, "vent")
 	end
-	assert(Map.Lobby.min.y > Map.Bounds.max.y + 5, "lobby must be out of building range")
 end)
 
 test("map: vents throw players higher than the tower", function()

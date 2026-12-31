@@ -311,7 +311,8 @@ end
 local shared = services.ReplicatedStorage.Shared
 local Config = load(shared.Config)
 local Grid = load(shared.Grid)
-local Map = load(shared.Maps.Updraft)
+local ActiveMap = load(shared.Maps.Active)
+local Map = ActiveMap.Map
 local Roster = load(server.Roster)
 local Round = load(server.Round)
 load(server.Main)

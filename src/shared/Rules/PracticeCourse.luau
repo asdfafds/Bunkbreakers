@@ -1,7 +1,9 @@
 --!strict
 -- Where practice things go: the bridging finish lines and the covers built over the practice bed.
 local Config = require("../Config")
-local Map = require("../Maps/Updraft")
+local ActiveMap = require("../Maps/Active")
+
+local Map = ActiveMap.Map
 
 type Cell = { x: number, y: number, z: number }
 export type Step = { cell: Cell, layer: number }
@@ -16,7 +18,7 @@ Course.Covers = {
 	brick = { "brick", "lumber", "clay" },
 } :: { [string]: { string } }
 
-local function islandAt(cell: Cell): Map.Box
+local function islandAt(cell: Cell): ActiveMap.Box
 	for _, box in Map.Boxes do
 		if cell.x >= box.min.x and cell.x <= box.max.x and cell.z >= box.min.z and cell.z <= box.max.z then
 			return box
@@ -25,13 +27,18 @@ local function islandAt(cell: Cell): Map.Box
 	error("no island there")
 end
 
-local middle = islandAt({ x = 0, y = 0, z = 0 })
-local islands: { [string]: Map.Box } = {}
-for _, base in Map.Bases do
-	islands[base.team] = islandAt(base.spawn)
+local middle: ActiveMap.Box
+local islands: { [string]: ActiveMap.Box } = {}
+local function findIslands()
+	middle = islandAt({ x = 0, y = 0, z = 0 })
+	for _, base in Map.Bases do
+		islands[base.team] = islandAt(base.spawn)
+	end
 end
+findIslands()
+ActiveMap.onChange(findIslands)
 
-local function within(position: Vector3, box: Map.Box): boolean
+local function within(position: Vector3, box: ActiveMap.Box): boolean
 	local x, z = position.X / SIZE, position.Z / SIZE
 	return x >= box.min.x - 0.5 and x <= box.max.x + 0.5 and z >= box.min.z - 0.5 and z <= box.max.z + 0.5
 end
@@ -43,7 +50,7 @@ end
 
 -- Standing on the middle island or on another team's base. The height is that of a character's root part.
 function Course.arrived(position: Vector3, team: string): boolean
-	local function landed(box: Map.Box): boolean
+	local function landed(box: ActiveMap.Box): boolean
 		local feet = position.Y - 3 - (box.max.y + 0.5) * SIZE
 		return within(position, box) and feet > -2 and feet < 2.5
 	end
@@ -59,7 +66,7 @@ function Course.arrived(position: Vector3, team: string): boolean
 end
 
 -- A cell on the centre line of a base, this many cells from the bed towards the middle of the map.
-function Course.inFront(base: Map.Base, cells: number): Cell
+function Course.inFront(base: ActiveMap.Base, cells: number): Cell
 	local near, far = base.bed[1], base.bed[2]
 	return { x = near.x - (far.x - near.x) * cells, y = near.y, z = near.z - (far.z - near.z) * cells }
 end

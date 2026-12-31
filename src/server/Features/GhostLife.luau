@@ -5,7 +5,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
-local Map = require(Shared.Maps.Updraft)
+local ActiveMap = require(Shared.Maps.Active)
+local Map = ActiveMap.Map
 local Net = require(Shared.Net)
 local Ghosts = require(script.Parent.Parent.Ghosts)
 local Roster = require(script.Parent.Parent.Roster)
@@ -14,9 +15,10 @@ local Signals = require(script.Parent.Parent.Signals)
 
 local SEND_LIMIT = 1 / 30
 local HOLD_SECONDS = 0.5 -- a direction that isn't repeated stops, in case the client goes quiet
-local MIDDLE = Vector3.new(0, 36, 0) -- above the tower
-local LOWEST = Vector3.new(Map.Bounds.min.x, Map.Bounds.min.y, Map.Bounds.min.z) * Config.CellSize
-local HIGHEST = Vector3.new(Map.Bounds.max.x, Map.Bounds.max.y, Map.Bounds.max.z) * Config.CellSize
+
+local function edge(cell: { x: number, y: number, z: number }): Vector3
+	return Vector3.new(cell.x, cell.y, cell.z) * Config.CellSize
+end
 
 type Flight = {
 	team: string,
@@ -35,10 +37,11 @@ folder.Name = "Ghosts"
 folder.Parent = workspace
 
 local function clamp(position: Vector3): Vector3
+	local low, high = edge(Map.Bounds.min), edge(Map.Bounds.max)
 	return Vector3.new(
-		math.clamp(position.X, LOWEST.X, HIGHEST.X),
-		math.clamp(position.Y, LOWEST.Y, HIGHEST.Y),
-		math.clamp(position.Z, LOWEST.Z, HIGHEST.Z)
+		math.clamp(position.X, low.X, high.X),
+		math.clamp(position.Y, low.Y, high.Y),
+		math.clamp(position.Z, low.Z, high.Z)
 	)
 end
 
@@ -52,7 +55,7 @@ local function spawnPoint(player: Player): Vector3
 			return clamp(position + Vector3.new(0, 4, 0))
 		end
 	end
-	return MIDDLE
+	return edge(Map.Middle)
 end
 
 local function build(player: Player, team: string, position: Vector3): (Model, BasePart)

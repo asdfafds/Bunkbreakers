@@ -1,6 +1,7 @@
 --!strict
 -- Every number worth tuning lives here. Distances are in studs unless the name says Cells.
 return {
+	Gravity = 196.2, -- studs per second squared; a map may scale it
 	CellSize = 3,
 
 	Match = {

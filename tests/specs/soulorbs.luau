@@ -10,7 +10,7 @@ local check, step = H.check, H.step
 -- Paths ----------------------------------------------------------------------
 local size = Config.CellSize
 local region = OrbPath.region(Map.Bounds, size)
-check(region.high < Map.Lobby.min.y * size, "never up at the lobby")
+check(region.high < require("../../src/shared/Maps/Lobby").Box.min.y * size, "never up at the lobby")
 local towerCorner = 3.5 * size * math.sqrt(2)
 local seeds = { 1, 2, 3, OrbPath.MaxSeed, 0 }
 for i = 1, 500 do

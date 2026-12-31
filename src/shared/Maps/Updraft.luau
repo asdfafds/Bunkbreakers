@@ -1,47 +1,16 @@
 --!strict
 -- "Updraft": four bases around a tall tower. Wind vents at its foot launch players up to the red diamonds.
 -- One quarter is described here and rotated into place, so every team gets an identical base.
-local BlockWorld = require("../Rules/BlockWorld")
+local Build = require("./Build")
 local Config = require("../Config")
 
-type Cell = BlockWorld.Cell
-export type Box = { min: Cell, max: Cell, color: string, material: string }
-export type Base = { team: string, spawn: Cell, shop: Cell, bed: { Cell }, generator: Cell }
-export type GeneratorSpot = { resource: string, cell: Cell }
--- A part that is only for looks (or, in LobbyWalls, only for keeping people in). "at" and "size" are in
--- cells and may be fractions; "yaw" is in degrees.
-export type Decor = {
-	at: Cell,
-	size: Cell,
-	color: string,
-	material: string,
-	yaw: number,
-	transparency: number,
-	ball: boolean,
-}
+type Cell = Build.Cell
+type Box = Build.Box
+type Base = Build.Base
+type GeneratorSpot = Build.GeneratorSpot
+type Decor = Build.Decor
 
-local function c(x: number, y: number, z: number): Cell
-	return { x = x, y = y, z = z }
-end
-
-local function rotate(cell: Cell, turns: number): Cell
-	local x, z = cell.x, cell.z
-	for _ = 1, turns do
-		x, z = -z, x
-	end
-	-- "+ 0" turns -0 into 0 so that cell keys match
-	return c(x + 0, cell.y, z + 0)
-end
-
-local function rotateBox(box: Box, turns: number): Box
-	local a, b = rotate(box.min, turns), rotate(box.max, turns)
-	return {
-		min = c(math.min(a.x, b.x), a.y, math.min(a.z, b.z)),
-		max = c(math.max(a.x, b.x), b.y, math.max(a.z, b.z)),
-		color = box.color,
-		material = box.material,
-	}
-end
+local c, rotate, rotateBox, part = Build.c, Build.rotate, Build.rotateBox, Build.part
 
 local GRASS, ROCK = "5E9C54", "7C8798"
 
@@ -83,33 +52,9 @@ local BARK, LEAF, LEAF_LIGHT, WOOD = "7A5230", "3F8F4F", "6FBF5A", "A9743F"
 local WIND, CRYSTAL, TRIM, DARK = "BAE6FD", "67E8F9", "E2E8F0", "1F2937"
 
 local decor: { Decor } = {}
-local lobbyWalls: { Decor } = {}
 local shopkeepers: { Decor } = {} -- the only scenery allowed inside a shop cell
 
-type Look = { yaw: number?, transparency: number?, ball: boolean? }
-
-local function part(
-	list: { Decor },
-	turns: number,
-	at: Cell,
-	size: Cell,
-	color: string,
-	materialName: string,
-	look: Look?
-)
-	local extra: Look = look or {}
-	table.insert(list, {
-		at = rotate(at, turns),
-		size = size,
-		color = color,
-		material = materialName,
-		yaw = (extra.yaw or 0) - 90 * turns,
-		transparency = extra.transparency or 0,
-		ball = extra.ball or false,
-	})
-end
-
-local function add(turns: number, at: Cell, size: Cell, color: string, materialName: string, look: Look?)
+local function add(turns: number, at: Cell, size: Cell, color: string, materialName: string, look: Build.Extra?)
 	part(decor, turns, at, size, color, materialName, look)
 end
 
@@ -336,32 +281,20 @@ for i, team in Config.Teams do
 	end
 	add(turns, c(3.5, 9.3, 3.5), c(0.3, 1.6, 0.3), WOOD, "Wood")
 	add(turns, c(3.5, 9.8, 2.95), c(0.1, 0.6, 0.9), color, "Fabric")
-
-	-- Lobby: this team's side of the platform faces its base.
-	part(lobbyWalls, turns, c(0, 40, 7.4), c(14.6, 3, 0.2), TRIM, "Glass", { transparency = 0.8 })
-	add(turns, c(0, 41.55, 7.4), c(14.6, 0.2, 0.3), WOOD, "Wood")
-	add(turns, c(7.4, 40, 7.4), c(0.4, 3.2, 0.4), WOOD, "Wood")
-	add(turns, c(0, 38.52, 6.6), c(5, 0.04, 0.6), color, "SmoothPlastic")
-	add(turns, c(0, 38.52, 2), c(4.12, 0.04, 0.12), STONE, "SmoothPlastic")
-	add(turns, c(6.2, 39, 6.2), c(1.2, 1, 1.2), WOOD, "WoodPlanks")
-	add(turns, c(6.2, 40.2, 6.2), c(1.6, 1.6, 1.6), LEAF, "SmoothPlastic", { ball = true })
-	add(turns, c(0, 37.1, 5.5), c(11, 0.8, 1.4), STONE, "Slate")
 end
-add(0, c(0, 38.53, 0), c(1.4, 0.04, 1.4), WIND, "Neon", { yaw = 45 })
-add(0, c(0, 36.9, 0), c(10, 1.2, 10), DEEP, "Slate")
-add(0, c(0, 35.5, 0), c(4, 1.6, 4), SLATE, "Slate", { yaw = 45 })
 
-return {
+local map: Build.Map = {
+	Id = "Updraft",
 	Name = "Updraft",
+	Blurb = "Ride the wind up a stone tower",
 	Bounds = { min = c(-44, -6, -44), max = c(44, 22, 44) },
-	KillBelow = -14, -- cells
+	KillBelow = -14,
+	Middle = c(0, 12, 0),
 	Boxes = boxes,
 	Bases = bases,
 	Generators = generators,
 	Vents = vents,
 	Decor = decor,
 	Shopkeepers = shopkeepers,
-	LobbyWalls = lobbyWalls, -- solid, so nobody walks off the lobby
-	-- Where players wait between matches. High enough that nobody can build up to it.
-	Lobby = { min = c(-7, 38, -7), max = c(7, 38, 7), color = "CBD5E1", material = "SmoothPlastic" } :: Box,
 }
+return map

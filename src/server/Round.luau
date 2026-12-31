@@ -9,7 +9,9 @@ local Config = require(Shared.Config)
 local Generator = require(Shared.Rules.Generator)
 local Grid = require(Shared.Grid)
 local Inventory = require(Shared.Rules.Inventory)
-local Map = require(Shared.Maps.Updraft)
+local ActiveMap = require(Shared.Maps.Active)
+local Map = ActiveMap.Map
+local Lobby = require(Shared.Maps.Lobby)
 local Match = require(Shared.Rules.Match)
 local Net = require(Shared.Net)
 local Shop = require(Shared.Rules.Shop)
@@ -143,6 +145,7 @@ local function snapshot()
 		members = members,
 		minPlayers = minPlayers,
 		mode = mode.Id,
+		map = Map.Id,
 	}
 end
 
@@ -194,7 +197,7 @@ local function spawnInLobby(player: Player)
 	player.Team = nil
 	player.Neutral = true
 	local x, z = math.random(-4, 4), math.random(3, 5)
-	spawnAt(player, Grid.standing({ x = x, y = Map.Lobby.max.y, z = z }) + Vector3.new(0, Config.CellSize, 0), nil)
+	spawnAt(player, Grid.standing({ x = x, y = Lobby.Box.max.y, z = z }) + Vector3.new(0, Config.CellSize, 0), nil)
 end
 
 function Round.sendToLobby(player: Player)
@@ -491,6 +494,42 @@ local function stepHazards()
 	end
 end
 
+local function addGenerators()
+	table.clear(generators)
+	local function add(resource: string, cell: Cell, team: string?)
+		local info = (Config.Generators :: any)[resource]
+		table.insert(generators, {
+			gen = Generator.new(resource, info.Interval, info.Cap),
+			position = Grid.toWorld(cell),
+			label = World.addGenerator(resource, cell),
+			team = team,
+		})
+	end
+	for _, base in Map.Bases do
+		add("silver", base.generator, base.team)
+	end
+	for _, spot in Map.Generators do
+		add(spot.resource, spot.cell, nil)
+	end
+end
+
+-- Swaps the map while everyone is in the lobby. Returns false during a match, or for an unknown map.
+function Round.setMap(id: string): boolean
+	if match.phase ~= "Waiting" and match.phase ~= "Countdown" then
+		return false
+	end
+	if Map.Id == id then
+		return true
+	end
+	if not ActiveMap.use(id) then
+		return false
+	end
+	World.rebuild()
+	addGenerators()
+	Round.broadcast()
+	return true
+end
+
 function Round.run()
 	World.build()
 	for _, info in Config.Teams do
@@ -502,21 +541,7 @@ function Round.run()
 		team.Parent = Teams
 		robloxTeams[info.Id] = team
 	end
-	local function addGenerator(resource: string, cell: Cell, team: string?)
-		local info = (Config.Generators :: any)[resource]
-		table.insert(generators, {
-			gen = Generator.new(resource, info.Interval, info.Cap),
-			position = Grid.toWorld(cell),
-			label = World.addGenerator(resource, cell),
-			team = team,
-		})
-	end
-	for _, base in Map.Bases do
-		addGenerator("silver", base.generator, base.team)
-	end
-	for _, spot in Map.Generators do
-		addGenerator(spot.resource, spot.cell, nil)
-	end
+	addGenerators()
 
 	local sinceBroadcast = 0
 	RunService.Heartbeat:Connect(function(dt)

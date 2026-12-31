@@ -179,7 +179,7 @@ root.AssemblyLinearVelocity = Vector3.zero
 -- A player's sword hurts it and knocks it back.
 bot = Targets.find(id)
 root.Position = bot.root.Position - Vector3.new(0, 0, 5)
-send(player, "Swing", Vector3.new(0, 0, 1))
+send(player, "Swing", Vector3.new(0, 0, 1), "sword")
 check(bot.humanoid.Health < 100, "takes sword damage")
 check(bot.root.AssemblyLinearVelocity.Z > 0, "takes knockback")
 bot.humanoid.MoveDirection = nil

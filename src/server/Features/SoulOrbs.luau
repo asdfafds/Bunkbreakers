@@ -8,7 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Inventory = require(Shared.Rules.Inventory)
-local Map = require(Shared.Maps.Updraft)
+local ActiveMap = require(Shared.Maps.Active)
+local Map = ActiveMap.Map
 local Net = require(Shared.Net)
 local OrbPath = require(Shared.Rules.OrbPath)
 local Ghosts = require(script.Parent.Parent.Ghosts)
@@ -22,6 +23,9 @@ local NOTICE_EVERY = 8
 type Orb = { id: number, seed: number, start: number, path: OrbPath.Path }
 
 local region = OrbPath.region(Map.Bounds, Config.CellSize)
+ActiveMap.onChange(function()
+	region = OrbPath.region(Map.Bounds, Config.CellSize)
+end)
 local orbs: { [number]: Orb } = {} -- by slot, 1 to OrbCount
 local respawnAt: { [number]: number } = {}
 local nextId = 0
