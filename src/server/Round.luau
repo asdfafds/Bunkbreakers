@@ -531,6 +531,11 @@ function Round.setMap(id: string): boolean
 end
 
 function Round.run()
+	-- To look at another map in Studio, set the attribute StudioMap on Workspace to its id before pressing Play.
+	local studioMap = if RunService:IsStudio() then workspace:GetAttribute("StudioMap") else nil
+	if type(studioMap) == "string" and not ActiveMap.use(studioMap) then
+		warn(`No map is called {studioMap}`)
+	end
 	World.build()
 	for _, info in Config.Teams do
 		upgrades[info.Id] = Shop.newUpgrades()
