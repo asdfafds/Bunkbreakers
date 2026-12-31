@@ -41,14 +41,16 @@ function Match.new(): Match
 end
 
 -- Deals players out evenly. Anyone beyond the last free seat is left out and spectates.
+-- The fewest teams that seat everyone play, but never fewer than two (one for a player on their own), and
+-- their sizes differ by at most one. So teams are as full as they can be: five players in quints are 3 v 2,
+-- not 2-1-1-1, and nine are 5 v 4. The other bases sit empty.
 function Match.assignTeams(players: { number }, teamSize: number): { [number]: string }
 	local result = {}
 	local teams = Config.Teams
-	for i, player in players do
-		if i > #teams * teamSize then
-			break
-		end
-		result[player] = teams[(i - 1) % #teams + 1].Id
+	local seated = math.min(#players, #teams * teamSize)
+	local used = math.min(seated, math.max(2, math.ceil(seated / teamSize)))
+	for i = 1, seated do
+		result[players[i]] = teams[(i - 1) % used + 1].Id
 	end
 	return result
 end
