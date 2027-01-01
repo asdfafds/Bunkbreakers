@@ -71,7 +71,7 @@ end
 local function track()
 	for _, model in (folder :: Instance):GetChildren() do
 		if model:IsA("Model") and model.PrimaryPart and not glides[model] then
-			local at = model.PrimaryPart.CFrame
+			local at = (model.PrimaryPart :: BasePart).CFrame
 			glides[model] = { shown = at, target = at }
 		end
 	end
