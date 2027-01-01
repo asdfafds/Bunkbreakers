@@ -30,6 +30,10 @@ local function onShoot(player: Player, bowId: unknown, aim: unknown)
 	if not (team and state and root) then
 		return
 	end
+	-- Only the bow in hand can shoot, as with the melee weapons.
+	if bowId ~= state.equipped then
+		return
+	end
 	local inventory = state.inventory
 	if not inventory.owned[bowId] or inventory.items.arrows < 1 then
 		return
