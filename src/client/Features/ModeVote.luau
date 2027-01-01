@@ -87,7 +87,9 @@ function ModeVote.column(name: "mode" | "map"): Column
 	showTabs()
 
 	Net.MatchState.OnClientEvent:Connect(function(match)
-		card.Visible = match.phase == "Waiting" or match.phase == "Countdown"
+		-- A ranked match has its mode and map chosen already.
+		card.Visible = (match.phase == "Waiting" or match.phase == "Countdown")
+			and workspace:GetAttribute("Ranked") ~= true
 	end)
 	columns = built
 	return built[name]

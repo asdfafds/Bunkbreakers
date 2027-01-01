@@ -70,7 +70,11 @@ local function show(summary: any)
 		RankCard.result(row(34 + #lines * ROW, "", "", 13, WHITE))
 	end
 	local below = 40 + #lines * ROW + extra
-	local owned = if not summary.saved then "not saved" elseif summary.total then `you have ★ {summary.total}` else ""
+	local owned = if not summary.saved
+		then "not saved"
+		elseif summary.pending then "not saved yet, still trying"
+		elseif summary.total then `you have ★ {summary.total}`
+		else ""
 	row(below, `★ {summary.stars} earned`, owned, 15, GOLD)
 	button(frame, {
 		Name = "Close",
