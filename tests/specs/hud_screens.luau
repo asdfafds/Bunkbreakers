@@ -119,6 +119,9 @@ for _, size in screens do
 		check(lobby.rects.vote.w == card.width and lobby.rects.vote.h == card.height, where .. ": card size")
 		check(card.mapWidth <= card.width and card.modeWidth <= card.width, where .. ": columns spill out")
 		check(card.width >= 110, where .. ": card too narrow")
+		local queueing = table.clone(screen) :: any
+		queueing.queue = true -- with the matchmaking panel
+		judge(where .. " queue", screen, HudLayout.lobbyScreen(queueing).rects, HudLayout.reserved(screen))
 		judge(where .. " ghost", screen, HudLayout.ghost(screen), HudLayout.reserved(screen))
 	end
 end

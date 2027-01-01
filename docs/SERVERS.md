@@ -44,8 +44,8 @@ server, or have more players than one server holds. It works the same either way
 If something goes wrong, open the in-game console with **F9** (as the game's owner) and look at the **Server** tab for
 lines starting with `Matchmaking` or `Match server`.
 
-To see the button in Studio (it can't really queue there): press Play, then in the **server** command bar run
-`workspace:SetAttribute("StudioServers", "fake")`. The panel appears once you are back in the lobby.
+To see the button in Studio (it can't really queue there): before pressing Play, select **Workspace** and add a text
+attribute named `StudioServers` with the value `fake`. Remove it afterwards.
 
 ## What to expect
 
