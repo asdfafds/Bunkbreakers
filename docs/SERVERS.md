@@ -55,6 +55,9 @@ attribute named `StudioServers` with the value `fake`. Remove it afterwards.
 - **Ranked** first matches players within 100 rating points, and allows 8 more for every second of waiting.
 - A party queues together (up to 5) and stays on one team. Anyone in it can press Leave to take the party out.
 - A match server waits 60 seconds for its players, then starts with whoever came, if there are two sides.
+- While you wait, the lobby has three training dummies (Cloth, Silver and Diamond armor, showing Wood Sword
+  damage) and a short bridging strip whose blocks vanish after 4 seconds. Click, tap or press R2.
+  Nothing there hurts anyone, pays stars or goes with you into a match.
 - Lobbies don't run matches or practice while matchmaking is working. If Roblox's matchmaking storage is down, they
   say so and go back to playing their own matches until it returns.
 
