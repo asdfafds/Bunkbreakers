@@ -13,6 +13,7 @@ export type Tally = {
 	beds: number,
 	paidKills: number, -- kills that count towards stars
 	victims: { [number]: number },
+	stretches: { [number]: boolean }, -- the stretches spent alive, true where they did something
 }
 
 export type Line = { text: string, stars: number }
@@ -20,7 +21,7 @@ export type Line = { text: string, stars: number }
 local Rewards = {}
 
 function Rewards.tally(): Tally
-	return { kills = 0, finals = 0, beds = 0, paidKills = 0, victims = {} }
+	return { kills = 0, finals = 0, beds = 0, paidKills = 0, victims = {}, stretches = {} }
 end
 
 function Rewards.kill(tally: Tally, victim: number, final: boolean)
@@ -35,8 +36,24 @@ function Rewards.kill(tally: Tally, victim: number, final: boolean)
 	end
 end
 
+-- Notes that the player was alive `elapsed` seconds into the match, and whether they did something then.
+function Rewards.seen(tally: Tally, elapsed: number, active: boolean)
+	local stretch = math.floor(elapsed / R.Stretch)
+	tally.stretches[stretch] = active or tally.stretches[stretch] == true
+end
+
+-- How much of the finish and win stars this player gets, from 0 to 1. With nothing seen, all of them.
+function Rewards.tookPart(tally: Tally): number
+	local seen, active = 0, 0
+	for _, did in tally.stretches do
+		seen += 1
+		active += if did then 1 else 0
+	end
+	return if seen == 0 then 1 else math.min(1, active / seen / R.FairShare)
+end
+
 -- The stars earned and how they add up. `seconds` is how long this player was in the fight.
-function Rewards.earned(tally: Tally, seconds: number, won: boolean): (number, { Line })
+function Rewards.earned(tally: Tally, seconds: number, won: boolean, part: number?): (number, { Line })
 	if not (seconds >= R.MinSeconds) then
 		return 0, { { text = "Too short to earn stars", stars = 0 } }
 	end
@@ -50,6 +67,7 @@ function Rewards.earned(tally: Tally, seconds: number, won: boolean): (number, {
 	end
 	add("Match played", R.Finish)
 	add("Victory", if won then R.Win else 0)
+	add("Held back: mostly standing still", math.floor(total * (part or 1)) - total)
 	add(`Kills x{tally.kills}`, math.min(tally.paidKills, R.MostKills) * R.Kill)
 	add(`Final kills x{tally.finals}`, math.min(tally.finals, R.MostFinals) * R.Final)
 	add(`Beds broken x{tally.beds}`, math.min(tally.beds, R.MostBeds) * R.Bed)

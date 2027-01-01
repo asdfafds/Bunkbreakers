@@ -210,6 +210,11 @@ return {
 		MostStars = 45,
 		MinSeconds = 90, -- playing less than this pays nothing
 		FullSeconds = 360, -- playing less than this pays in proportion
+		-- The finish and win stars are for taking part: being active in FairShare of the stretches you were alive
+		-- in pays them in full, less pays in proportion.
+		Stretch = 30, -- seconds
+		FairShare = 0.5,
+		MoveStuds = 10, -- this far sideways from where you last counted; jumping and shuffling don't get there
 	},
 
 	ShopReach = 16,
