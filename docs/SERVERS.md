@@ -89,3 +89,5 @@ stars work as usual. Roblox only offers them on a **public** game. Once the game
    **Private server** button to the lobby.
 
 Until then, invite friends as testers instead (**File > Invite early testers** in Studio, up to 10).
+
+The pictures for the game's page on Roblox are `art/cover.png` (the thumbnail) and `art/icon.png`.
