@@ -163,7 +163,7 @@ test("prices match the agreed list", function()
 		armor2 = "60 silver",
 		armor3 = "200 silver",
 		armor4 = "16 diamond",
-		armor5 = "35 red",
+		armor5 = "20 red",
 		bow = "180 silver",
 		crossbow = "10 diamond",
 		redBow = "15 red",

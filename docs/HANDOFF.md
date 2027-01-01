@@ -30,20 +30,18 @@ and the build pass.
 - Gust and Mender. Players leaving mid-match (covered by a stress test, not by real players).
 
 ## Known problems
-1. Red Diamond armor can't be earned: it costs 35, and one match makes only 31 in total. Suggested price: 20. Waiting for the owner.
-2. Bridging at 150 ms of lag: one of two test bridges fell. A fix is in, but has not been retried in Studio.
-3. Requests that arrive bunched together on a bad connection can be dropped by cooldowns (placing, breaking, shooting).
-4. Each bow has its own cooldown, so switching between bows shoots faster.
-5. Refusing a through-wall block costs the server up to about 10 ms; someone spamming it could slow the server a little.
-6. Subtle aim bots are not noticed.
-7. The Hammer never beats the cheaper Silver Sword.
-8. Melee knockback may be damped the way blasts were (`Damage.luau`); compare by feel.
+1. Bridging at 150 ms of lag: one of two test bridges fell. A fix is in, but has not been retried in Studio.
+2. Requests that arrive bunched together on a bad connection can be dropped by cooldowns (placing, breaking, shooting).
+3. Each bow has its own cooldown, so switching between bows shoots faster.
+4. Refusing a through-wall block costs the server up to about 10 ms; someone spamming it could slow the server a little.
+5. Subtle aim bots are not noticed.
+6. The Hammer never beats the cheaper Silver Sword.
+7. Melee knockback may be damped the way blasts were (`Damage.luau`); compare by feel.
 
 ## Next
 1. Play each map with friends, and say which routes or spots feel wrong.
-2. Decide the Red Diamond armor price (or make red diamonds faster).
-3. Try a real phone, a gamepad and a laggy connection.
-4. Then saves and kit unlocks (ProfileStore), separate lobby and match servers, cosmetics, ranked, more kits, final name.
+2. Try a real phone, a gamepad and a laggy connection.
+3. Then saves and kit unlocks (ProfileStore), separate lobby and match servers, cosmetics, ranked, more kits, final name.
 
 ## Good to know
 - To start on a map in Studio, give Workspace a text attribute `StudioMap` with its id (Updraft, Skyline, Orbit, Frostpeak,

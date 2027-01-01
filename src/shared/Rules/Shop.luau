@@ -119,7 +119,7 @@ local Items: { Item } = {
 	armor(2, 60, "silver"),
 	armor(3, 200, "silver"),
 	armor(4, 16, "diamond"),
-	armor(5, 35, "red"),
+	armor(5, 20, "red"),
 	owned("shovel", "Shovel", 30, "silver", "Tools", "Breaks Clay"),
 	owned("axe", "Axe", 40, "silver", "Tools", "Breaks Lumber"),
 	owned("pickaxe", "Pickaxe", 40, "silver", "Tools", "Breaks Brick and Steel"),
