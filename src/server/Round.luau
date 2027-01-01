@@ -32,6 +32,7 @@ local Round = {
 	held = false, -- true stops a countdown from starting
 	fixedMap = nil :: string?, -- the only map setMap may change to
 	ranked = false, -- true on a match server playing a ranked match; clients see it as workspace's attribute Ranked
+	studioRanked = false, -- a Studio tester playing by ranked rules alone, which is not a practice match
 	plan = nil :: (() -> ({ [number]: string }, string))?, -- who is on which team, and the mode
 }
 
@@ -273,6 +274,9 @@ local function start()
 		match:begin(assignment)
 	else
 		match:begin(Match.assignTeams(ids, mode.TeamSize))
+	end
+	if Round.studioRanked then
+		match.practice = false
 	end
 	takeSeats()
 	World.reset(match.beds)

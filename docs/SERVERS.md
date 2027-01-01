@@ -53,6 +53,11 @@ attribute named `StudioServers` with the value `fake`. Remove it afterwards.
   people in it, or a random map.
 - A match is full at 4 teams. After 45 seconds it starts with as few as 2 players, as long as teams differ by at most one.
 - **Ranked** first matches players within 100 rating points, and allows 8 more for every second of waiting.
+- A **ranked match** has no kits (no ability, and your saved kit choice is untouched), the planned mode and map
+  (votes don't change them), no practice and no bots. The queue only forms ranked matches with equal teams.
+- If someone never arrives, ranked is treated like casual: after the 60 seconds the match starts with whoever came,
+  if there are two sides, even if that leaves the teams uneven. With one side, everyone goes back to the lobby.
+- To try ranked rules in Studio, add the attribute `StudioRanked` (true/false type, ticked) to Workspace.
 - A party queues together (up to 5) and stays on one team. Anyone in it can press Leave to take the party out.
 - A match server waits 60 seconds for its players, then starts with whoever came, if there are two sides.
 - Lobbies don't run matches or practice while matchmaking is working. If Roblox's matchmaking storage is down, they

@@ -534,6 +534,7 @@ end
 
 function Interface.refreshAbility()
 	refreshLive()
+	ability.Visible = workspace:GetAttribute("Ranked") ~= true -- ranked has no kits
 	local remaining = State.abilityReadyAt - os.clock()
 	local name = Kits.ById[State.kit].Ability
 	local input = UserInputService.PreferredInput
