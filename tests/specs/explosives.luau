@@ -110,6 +110,12 @@ for _, player in { me, mate, foe } do
 end
 check(H.rootOf(foe).AssemblyLinearVelocity.X < 0, "thrown away from the blast")
 check(H.rootOf(other).AssemblyLinearVelocity.Magnitude == 0, "far away is untouched")
+local function carried(player)
+	return H.rootOf(player):FindFirstChild("BlastCarry") ~= nil
+end
+check(carried(foe) and not carried(other), "the sideways shove is held in the air")
+step(1)
+check(not carried(foe) and not carried(me), "and let go after the hop")
 
 -- A wall ahead keeps it on this side, and spawn protection covers the shove
 check(World.place({ x = -4, y = 1, z = 32 }, "clay", "Red"), "wall")

@@ -68,6 +68,7 @@ local function endBoost(player: Player)
 		boost.humanoid.WalkSpeed = boost.base
 	end
 	Net.Effect:FireClient(player, "Speed", { seconds = 0 })
+	Net.Effect:FireAllClients("SpeedAura", { userId = player.UserId, seconds = 0 })
 end
 
 local function drink(player: Player, state: Roster.State, humanoid: Humanoid)
@@ -81,6 +82,7 @@ local function drink(player: Player, state: Roster.State, humanoid: Humanoid)
 	humanoid.WalkSpeed = boosted
 	boosts[player] = { humanoid = humanoid, base = base, boosted = boosted, ends = os.clock() + ITEMS.speed.Seconds }
 	Net.Effect:FireClient(player, "Speed", { seconds = ITEMS.speed.Seconds })
+	Net.Effect:FireAllClients("SpeedAura", { userId = player.UserId, seconds = ITEMS.speed.Seconds })
 end
 
 local function direction(value: unknown): Vector3?
