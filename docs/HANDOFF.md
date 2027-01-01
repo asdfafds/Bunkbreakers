@@ -1,47 +1,42 @@
 # Handoff
 
-Last updated 2027-01-01, second wave. The work listed under "New" is merged into `main`, and every merge passed all checks.
-The game is now called **Bunkbreakers** in the project files. The folder on the owner's PC may still be `bedwars-plus` (see Next).
+Last updated 2027-01-01, third wave. Everything listed here is merged into `main`, and every merge passed all checks.
 
 ## New in this wave
-- Saved progress: stars, kits, last kit and stats. Only one server can write a save at a time, and a save that is damaged or fails
-  to load is never overwritten. Studio keeps progress in memory only. Works once the place is published; see `docs/SETUP.md`.
-- Stars for finishing real matches (about 26 for a typical one), a scrolling kit picker with prices, and a summary card.
-- Five kits to unlock: Lookout 100, Bramble 160, Trestle 220, Stalwart 280, Quartermaster 340.
-- Separate lobby and match servers, switched off (`Config.Servers.Enabled`). How to switch them on: `docs/SERVERS.md`.
-- Hammer does 50% extra against diamond armors. All bows share one reload. Practice bots swing their swords.
-- Short bursts of late requests are accepted, refused blocks cost the server less, and a team whose last player leaves is out.
-- Gamepad control of menus and shop tabs. What to try on real devices: `docs/DEVICE_CHECK.md`.
-- Readable text on bright skies, sea to the horizon at Sunken Lagoon, lobby hidden during matches, Red Diamond Armor costs 20.
+- **Your own sword swing shows.** Under Server Authority a joint only moves when it is posed inside `RunService:BindToSimulation`.
+- **Knockback:** a sword hit moves a bot about 7 studs and a player about 5 (`src/server/Carry.luau`, `Config.Combat`).
+- **Cosmetics, bought with stars, never sold:** weapon looks, trails, final-kill effects, victory celebrations and titles, 30 in
+  all, in the lobby's Wardrobe. The lists are in `src/shared/CosmeticItems`.
+- **Ranked:** no kits, equal teams, a rating that moves after each match, seven ranks, and boards for top rating and most wins.
+  Only reachable with match servers on. In Studio, set the Workspace attribute `StudioRanked` to true to play by its rules.
+- No finish stars for standing still. Arrows, explosions and bots can destroy a pennant; explosions clear thorns.
+- The cheat watcher notices four subtle signs of aim bots. It only keeps a record and never punishes.
+- A practice corner (dummies and a bridging strip) on lobby servers.
+- A security review of every request a player's game can send, and a test of the whole journey from joining to rejoining.
 
 ## Seen working in real Studio
-- Everything in the first wave: nine maps, voting, bridging, buying, explosives, potions, ghosts with one player, all three bows.
-- Unlocking and choosing a kit by mouse, the summary card, and a profile loading (with Studio's memory store).
-- Rampart, Mend, Signal Flare, Thorn Patch, Catwalk, Brace and Pennant, using the ability key.
-- Five bridges held at about 225 and 370 ms of lag.
-- The queue panel, with a pretend matchmaking service.
+- Everything in the first two waves, and all nine maps again: solid spawn, no errors, a bot that fights, no overlap.
+- The swing in first and third person, knockback, ranked rules, the rank card, the wardrobe screen, both boards, every kind of cosmetic.
+- Gust carries you about 20 studs. Brace, the pennant, thorns cleared by a swing, and the lobby practice corner.
 
 ## Only tested outside Studio so far
-- Real data stores, teleporting and matchmaking. These need a published place.
-- Star payouts with two real players, and the last kit coming back after rejoining.
-- Players leaving mid-match, and ghosts as seen by a second player. The multi-client run started only 2 of 4 clients.
-- A real gamepad (moving, aiming, menus) and real touch. Gust's distance. New kit sounds.
-- All of this wave's work together in one Studio playtest.
+- Real data stores (saves and boards), teleporting and matchmaking. These need a published place.
+- A rating change, star payout or final-kill effect from a real match between two players.
+- Another real player's swing, trail and title. Players leaving mid-match, and ghosts as seen by a second player.
+- A real gamepad and real touch. A complete timed bridging run.
 
 ## Known problems
-1. Your own sword swing does not show: `Swing.play` is never called on a tool click. Cause unknown.
-2. Melee knockback is weak (about 4 studs). The attempt in branch `agent/63-combat`, last commit, is broken; do not merge it.
-3. Someone who stands still all match still earns the 12 stars for finishing.
-4. Arrows, TNT and bots cannot damage Quartermaster's pennant.
-5. Subtle aim bots are not noticed.
-6. While separate servers are on, lobby servers have no practice. They need a server size of at least 20.
+1. Every player's game is sent some enemy positions (where hits land, ghosts, a few kit effects). A modified game could read them.
+2. A dead or ghost player in a match can still join the queue for another.
+3. The lobby menus cover the lower half of the boards when you face them.
+4. The cheat watcher's limits come from simulated players. Check them against real ones before acting on its records.
+5. Separate lobby servers need a server size of at least 20.
 
 ## Next
-1. Play the merged game in Studio.
-2. Rename the folder to `Bunkbreakers` once nothing has it open, then run `git worktree repair agent-work/*` in it.
-3. Fix the sword swing and the knockback.
-4. Cosmetics, earned with stars and never sold, and ranked (rating is already in the profile; no kits in ranked).
-5. Owner: try a phone, a gamepad and a match with friends; then publish privately to test saves and match servers.
+1. Rename the folder to `Bunkbreakers` once nothing has it open, then run `git worktree repair agent-work/*` in it.
+2. Owner: try a phone, a gamepad and a match with friends; then publish privately to test saves, boards and match servers.
+3. Send hit and ghost positions only to players who should see them.
+4. When setting up Roblox's erasure requests, include the `TopRating` and `TopWins` stores (key: the user id).
 
 ## Good to know
 - To start on a map in Studio, give Workspace a text attribute `StudioMap` with its id (Updraft, Skyline, Orbit, Frostpeak,
@@ -63,5 +58,5 @@ The game is now called **Bunkbreakers** in the project files. The folder on the 
 - Bed alarm: a team upgrade for 2 diamonds. Soul orbs give silver.
 - Bare hands slowly break Clay, Lumber and Brick. Steel needs a pickaxe, Bedrock a diamond pickaxe.
 - Time between shots: Bow 0.9 s, Crossbow 1.25 s, Red Diamond Bow 1.2 s.
-- Teammates share one bed, so the most-picked colour wins.
+- Teammates share one bed, so the most-picked color wins.
 - Practice ends 10 seconds after a second player joins.
