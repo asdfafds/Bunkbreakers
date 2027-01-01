@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Net)
 local Interface = require(script.Parent.Parent.Interface)
 local State = require(script.Parent.Parent.State)
+local RankCard = require(script.Parent.RankCard)
 
 local PANEL = Color3.fromHex("111827")
 local WHITE = Color3.new(1, 1, 1)
@@ -32,7 +33,9 @@ local function show(summary: any)
 	close()
 	local make, text, button = Interface.make, Interface.text, Interface.button
 	local lines = summary.lines
-	local height = 34 + #lines * ROW + 34 + 44
+	local ranked = workspace:GetAttribute("Ranked") == true
+	local extra = if ranked then ROW else 0
+	local height = 34 + #lines * ROW + 34 + 44 + extra
 	local frame = make("Frame", {
 		Name = "MatchSummary",
 		BackgroundColor3 = PANEL,
@@ -54,16 +57,19 @@ local function show(summary: any)
 			Text = left,
 			ZIndex = 21,
 		}
-		text(frame, properties)
+		local first = text(frame, properties)
 		properties.Text, properties.TextXAlignment = right, Enum.TextXAlignment.Right
-		text(frame, properties)
+		return first, text(frame, properties)
 	end
 	local title = if summary.won then "Victory!" elseif summary.winner then "Defeat" else "Draw"
 	row(8, title, "", 20, if summary.won then GOLD else WHITE)
 	for i, line in lines do
 		row(34 + (i - 1) * ROW, line.text, if line.stars > 0 then `+{line.stars}` else tostring(line.stars), 13, WHITE)
 	end
-	local below = 40 + #lines * ROW
+	if ranked then
+		RankCard.result(row(34 + #lines * ROW, "", "", 13, WHITE))
+	end
+	local below = 40 + #lines * ROW + extra
 	local owned = if not summary.saved
 		then "not saved"
 		elseif summary.pending then "not saved yet, still trying"

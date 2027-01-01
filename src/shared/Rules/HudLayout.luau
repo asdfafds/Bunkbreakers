@@ -454,6 +454,32 @@ function HudLayout.lobbyScreen(screen: Screen, boxes: boolean?): Layout
 			end
 		end
 		taken.queue = rects.queue
+		-- The rank card sits against the panel if it can: above, below, or beside it.
+		local q = rects.queue
+		for _, size in { { q.w, 48 }, { 152, 48 }, { 112, 48 }, { 92, 48 } } do
+			local w, tall = size[1], size[2]
+			local right = q.x + q.w - w
+			rects.rank = first({
+				rect(q.x, q.y - tall - 6, w, tall),
+				rect(right, q.y - tall - 6, w, tall),
+				rect(q.x, q.y + q.h + 6, w, tall),
+				rect(right, q.y + q.h + 6, w, tall),
+				rect(q.x - w - 6, q.y, w, tall),
+				rect(q.x + q.w + 6, q.y, w, tall),
+			}, values(taken), width, height)
+			if not clear(rects.rank, values(taken), width, height) then
+				rects.rank = freeSpot(screen, w, tall, values(taken))
+			end
+			local others = values(taken)
+			if clear(rects.rank, others, width, height) then
+				-- The wardrobe button still needs room beside it.
+				table.insert(others, rects.rank :: Rect)
+				if clear(freeSpot(screen, 112, 40, others), others, width, height) then
+					break
+				end
+			end
+		end
+		taken.rank = rects.rank
 	end
 	rects.wardrobe = freeSpot(screen, 112, 40, values(taken))
 	taken.wardrobe = rects.wardrobe
