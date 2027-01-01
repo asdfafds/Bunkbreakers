@@ -19,13 +19,19 @@ Signals.MatchEnded.on(function(winner)
 	check(winner == nil or H.Round.livingCount(winner) > 0, "winner has nobody standing")
 end)
 
+-- The map changes between matches, so these follow it.
 local generatorSpots = {}
-for _, base in Map.Bases do
-	table.insert(generatorSpots, Grid.toWorld(base.generator))
+local function findGenerators()
+	table.clear(generatorSpots)
+	for _, base in Map.Bases do
+		table.insert(generatorSpots, Grid.toWorld(base.generator))
+	end
+	for _, spot in Map.Generators do
+		table.insert(generatorSpots, Grid.toWorld(spot.cell))
+	end
 end
-for _, spot in Map.Generators do
-	table.insert(generatorSpots, Grid.toWorld(spot.cell))
-end
+findGenerators()
+H.load(H.shared.Maps.Active).onChange(findGenerators)
 
 local players, everyone = {}, {}
 local nextId = 0
