@@ -264,6 +264,7 @@ local function booSound()
 		SoundId = "rbxasset://sounds/action_falling.ogg",
 		PlaybackSpeed = 0.45,
 		Volume = 1,
+		SoundGroup = SoundService:FindFirstChild("Fx_other"),
 	}, SoundService)
 	make("TremoloSoundEffect", { Frequency = 7, Depth = 0.8, Duty = 0.5 }, sound)
 	make("ReverbSoundEffect", { DecayTime = 2 }, sound)

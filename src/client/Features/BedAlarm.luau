@@ -13,6 +13,7 @@ local Map = ActiveMap.Map
 local Net = require(Shared.Net)
 local Interface = require(script.Parent.Parent.Interface)
 local State = require(script.Parent.Parent.State)
+local SoundFx = require(script.Parent.SoundFx)
 
 local RED = Color3.fromHex("B91C1C")
 local WHITE = Color3.new(1, 1, 1)
@@ -22,7 +23,6 @@ local banner: TextLabel
 local arrow: Frame
 local pointer: TextLabel
 local caption: TextLabel
-local sound: Sound
 
 local connection: RBXScriptConnection? = nil
 local markers: { Instance } = {}
@@ -31,7 +31,6 @@ local marker: BillboardGui? = nil
 local endsAt = 0
 local target = Vector3.zero
 local sideDirection = Vector3.zAxis
-local beeps = 0
 
 local function stop()
 	if connection then
@@ -128,20 +127,6 @@ local function update()
 	pointer.Rotation = math.deg(angle)
 end
 
-local function beep()
-	beeps += 1
-	local id = beeps
-	for i = 0, 2 do
-		task.delay(i * 0.22, function()
-			if beeps == id then
-				sound.PlaybackSpeed = if i % 2 == 0 then 1.6 else 1.2
-				sound.TimePosition = 0
-				sound:Play()
-			end
-		end)
-	end
-end
-
 local function show(alarm: { side: Island.Side, position: Vector3, several: boolean })
 	local me = State.me()
 	if not (me and State.canAct()) then
@@ -163,7 +148,7 @@ local function show(alarm: { side: Island.Side, position: Vector3, several: bool
 	banner.Visible = true
 	arrow.Visible = true
 	markBed(me.team)
-	beep()
+	SoundFx.play("Alarm")
 	update()
 	connection = RunService.RenderStepped:Connect(update)
 end
@@ -210,8 +195,6 @@ return {
 			TextSize = 14,
 			TextStrokeTransparency = 0,
 		})
-		sound =
-			Interface.make("Sound", { SoundId = "rbxasset://sounds/volume_slider.ogg", Volume = 1 }, Interface.screen)
 		Net.Alarm.OnClientEvent:Connect(show)
 	end,
 }

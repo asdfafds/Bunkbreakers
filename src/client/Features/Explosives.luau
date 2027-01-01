@@ -46,6 +46,7 @@ local function burst(data: { position: Vector3, radius: number, kind: string })
 
 	local sound = Instance.new("Sound")
 	sound.SoundId = BOOM
+	sound.SoundGroup = game:GetService("SoundService"):FindFirstChild("Fx_other") :: SoundGroup?
 	sound.RollOffMaxDistance = 140
 	sound.Parent = ball
 

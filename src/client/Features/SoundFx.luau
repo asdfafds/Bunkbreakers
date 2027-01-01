@@ -41,6 +41,7 @@ local function buildGroups()
 		return result
 	end
 	group("plain")
+	group("other") -- sounds made outside this file
 	make("EqualizerSoundEffect", { LowGain = 6, MidGain = -2, HighGain = -18 }, group("deep"))
 	make("EqualizerSoundEffect", { LowGain = -18, MidGain = 0, HighGain = 4 }, group("bright"))
 	make("ReverbSoundEffect", { DecayTime = 1.4, DryLevel = 0, WetLevel = -9 }, group("hall"))
@@ -130,6 +131,10 @@ end
 
 function SoundFx.setMuted(value: boolean)
 	muted = value
+	-- Other features put their own sounds on Fx_other, so this quiets them too.
+	for _, group in groups do
+		group.Volume = if value then 0 else 1
+	end
 	for _, voice in voices do
 		if value then
 			voice.sound:Stop()
@@ -193,6 +198,56 @@ local function listen()
 		SoundFx.play(if data.won then "Win" else "Loss")
 	end)
 
+	Effects.on("FxBedHit", function(data)
+		SoundFx.play("BedHit", data.position)
+	end)
+	Effects.on("Heal", function(data)
+		local player = Players:GetPlayerByUserId(data.userId)
+		local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			SoundFx.play("Eat", root.Position)
+		end
+	end)
+	Effects.on("Speed", function(data)
+		if data.seconds > 0 then
+			SoundFx.play("Potion")
+		end
+	end)
+	for _, name in { "Arrow", "Bolt", "RedArrow" } do
+		Effects.on(name, function(data)
+			SoundFx.play("Shot", data.origin)
+		end)
+		Effects.on(name .. "End", function(data)
+			if data.stuck then
+				SoundFx.play("ArrowStick", data.position)
+			end
+		end)
+	end
+	Effects.on("PearlThrow", function(data)
+		SoundFx.play("PearlThrow", data.origin)
+	end)
+	Effects.on("PearlEnd", function(data)
+		if data.position then
+			SoundFx.play("PearlArrive", data.position)
+		end
+	end)
+	Effects.on("SoulOrbs", function(data)
+		if data.taken then
+			SoundFx.play("Orb")
+		end
+	end)
+	Effects.on("GhostPinged", function()
+		SoundFx.play("Pinged")
+	end)
+	-- TNT and fireballs are real parts, so seeing one appear is the cue.
+	task.spawn(function()
+		workspace:WaitForChild("Explosives").ChildAdded:Connect(function(part)
+			if part:IsA("BasePart") then
+				SoundFx.play(if part.Name == "TNT" then "Fuse" else "Fireball", part.Position)
+			end
+		end)
+	end)
+
 	-- These the client already hears about through other messages.
 	Net.HitConfirmed.OnClientEvent:Connect(function()
 		SoundFx.play("Hit")
@@ -221,7 +276,14 @@ local function listen()
 		held = table.clone(now)
 	end)
 	local lastTick = 0
+	local status: string? = nil
 	Net.MatchState.OnClientEvent:Connect(function(match)
+		local me = match.members[tostring(Players.LocalPlayer.UserId)]
+		local now: string? = if me then me.status else nil
+		if status == "respawning" and now == "alive" then
+			SoundFx.play("Respawn")
+		end
+		status = now
 		if match.phase ~= "Countdown" then
 			lastTick = 0
 			return
