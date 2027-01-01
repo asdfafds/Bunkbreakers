@@ -202,12 +202,22 @@ local function buildMap()
 
 	local scenery = Instance.new("Folder")
 	scenery.Name = "Scenery"
+	local horizon = Instance.new("Model")
+	horizon.Name = "Horizon"
+	horizon.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	for _, decor in Map.Decor do
-		addDecor(decor, "Scenery", scenery, false)
+		-- Scenery as long as a part can be (a sea reaching the horizon) lies beyond the streaming radius.
+		addDecor(
+			decor,
+			"Scenery",
+			if math.max(decor.size.x, decor.size.z) * SIZE >= 2000 then horizon else scenery,
+			false
+		)
 	end
 	for _, piece in Map.Shopkeepers do
 		addDecor(piece, "Scenery", scenery, false)
 	end
+	horizon.Parent = scenery
 	scenery.Parent = mapFolder
 
 	for _, spot in Map.Generators do
