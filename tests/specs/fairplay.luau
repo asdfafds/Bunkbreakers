@@ -389,6 +389,7 @@ local CLIENT = {
 	"UseItem",
 	"GiveRed",
 	"VoteMode",
+	"VoteMap",
 	"SetPractice",
 	"PickBedColor",
 	"GhostMove",
@@ -424,6 +425,16 @@ for _, target in Targets.all() do
 	end
 	check(#H.sent - before <= 40, `ghost requests sent {#H.sent - before} messages`)
 end
+-- And back in the lobby, where the votes are open
+for _, player in H.services.Players.GetPlayers(H.services.Players) do
+	if player ~= b then
+		H.leave(player)
+	end
+end
+step(Config.Match.EndedSeconds + 2)
+check(H.Round.phase() ~= "Playing", "back in the lobby")
+flood("in the lobby")
+
 step(2)
 check(#H.warnings == 0, "warnings:\n" .. table.concat(H.warnings, "\n", 1, math.min(#H.warnings, 5)))
 process.exit(0)
