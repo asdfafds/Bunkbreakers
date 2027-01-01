@@ -49,6 +49,26 @@ end
 local most, mostLines = Rules.earned(tallyOf(many, 20), R.FullSeconds, true)
 check(most == R.MostStars and sum(mostLines) == most, `a match is capped, not {most}`)
 
+-- Taking part: only the finish and win stars depend on it.
+local part = tallyOf({ { 2 } }, 1)
+check(Rules.tookPart(part) == 1, "with nothing seen, nothing is held")
+for i = 0, 9 do
+	Rules.seen(part, i * R.Stretch, false)
+end
+check(Rules.tookPart(part) == 0, "idle all match")
+Rules.seen(part, 0, true)
+Rules.seen(part, 1, false)
+check(math.abs(Rules.tookPart(part) - 0.1 / R.FairShare) < 1e-9, "an active stretch stays active")
+for i = 1, 4 do
+	Rules.seen(part, i * R.Stretch, true)
+end
+check(Rules.tookPart(part) == 1, "active half the time is enough")
+local idle, idleLines = Rules.earned(part, R.FullSeconds, true, 0)
+check(idle == R.Kill + R.Bed and sum(idleLines) == idle, "idle keeps only what they did")
+check(idleLines[3].text:find("standing still") ~= nil, "and is told why")
+local some, someLines = Rules.earned(tallyOf({}), R.FullSeconds, true, 0.5)
+check(some == (R.Finish + R.Win) // 2 and sum(someLines) == some, "in proportion")
+
 -- Prices against earnings: a typical player's match, once there are paid kits.
 local typical = Rules.earned(tallyOf({ { 2 }, { 3 }, { 4, true } }, 0), R.FullSeconds, false)
 	+ 0.3 * R.Win
@@ -111,6 +131,20 @@ end
 local function teamOf(player)
 	return H.Round.teamOf(player)
 end
+local function stroll(player, i)
+	if player.Character then
+		H.moveTo(player, H.Vector3.new(if i % 2 == 0 then 0 else R.MoveStuds + 1, 0, 0))
+	end
+end
+-- Lets time pass with these players walking about.
+local function walk(seconds, ...)
+	for i = 1, math.ceil(seconds / 2) do
+		for _, player in { ... } do
+			stroll(player, i)
+		end
+		step(2)
+	end
+end
 
 H.Round.setMode("solos")
 local a = H.join(1)
@@ -152,6 +186,70 @@ step(R.MinSeconds) -- short enough that the beds outlast the real match below
 Signals.MatchEnded.fire(teamOf(a))
 check(Profiles.get(a).stars == 70 and Profiles.get(a).stats.matches == 0, "practice pays and counts nothing")
 check(#summaries(a) == 0, "and has no summary")
+-- Who took part. Only the reward code runs here (its own Step), so the real match below isn't aged.
+local function play(behave, seconds, out)
+	Signals.MatchStarted.fire(false)
+	for i = 1, seconds or R.FullSeconds do
+		H.advance(1)
+		if behave then
+			behave(i)
+		end
+		Signals.Step.fire(1)
+	end
+	if out then
+		Signals.PlayerDied.fire(a, nil, true)
+		H.advance(R.FullSeconds)
+		Signals.Step.fire(1)
+	end
+	table.clear(H.sent)
+	Signals.MatchEnded.fire(nil)
+	return summaries(a)[1].stars
+end
+local saved, bSaved = Profiles.get(a).stars, Profiles.get(b).stars
+check(play() == 0, "standing still all match earns nothing")
+check(summaries(a)[1].lines[2].text:find("standing still") ~= nil, "and the card says so")
+check(play(function(i)
+	H.moveTo(a, H.Vector3.new(i % 2 * 3, i % 3 * 7, 0))
+end) == 0, "nor do jumping and shuffling")
+check(play(function(i)
+	stroll(a, i)
+end) == R.Finish, "walking does")
+-- Something every 45 seconds is plenty.
+local function now_and_then(act)
+	return function(i)
+		if i % (R.Stretch + R.Stretch // 2) == 5 then
+			act()
+		end
+	end
+end
+local inventory = H.Roster.get(a).inventory
+inventory.blocks.clay = 64
+check(play(now_and_then(function()
+	inventory.blocks.clay -= 1
+end)) == R.Finish, "a defender who only builds")
+check(play(now_and_then(function()
+	inventory.resources.silver += 5
+end)) == 0, "collecting at the generator isn't doing anything")
+check(play(now_and_then(function()
+	send(a, "Break", nil)
+end)) == R.Finish, "nor is breaking missed")
+check(play(now_and_then(function()
+	Signals.Hit.fire(
+		{ humanoid = b.Character:FindFirstChildOfClass("Humanoid"), root = H.rootOf(b), player = b },
+		a,
+		1,
+		"sword"
+	)
+end)) == R.Finish, "or hitting")
+check(play(now_and_then(function()
+	H.Roster.get(a).cooldowns.ability = H.now()
+end)) == R.Finish, "or using an ability")
+check(play(function(i)
+	stroll(a, i)
+end, R.FullSeconds / 2, true) == R.Finish // 2, "out early, then a still ghost: paid for the time alive")
+Profiles.get(a).stars, Profiles.get(a).stats = saved, Profile.new().stats
+Profiles.get(b).stars, Profiles.get(b).stats = bSaved, Profile.new().stats
+table.clear(H.sent)
 Signals.MatchStarted.fire(false) -- and now for real
 step(6)
 Profiles.get(a).stars = 600
@@ -162,7 +260,7 @@ for _ = 1, 4 do
 	step(Config.Match.RespawnSeconds + 1)
 end
 kill(a, a) -- falling on your own earns nobody anything
-step(R.FullSeconds)
+walk(R.FullSeconds, a, b)
 H.Round.breakBed(teamOf(b), a)
 kill(b, a)
 check(phase() == "Ended", "the match is over")
@@ -180,7 +278,7 @@ check(Profiles.get(b).stats.wins == 0 and Profiles.get(b).stats.matches == 1, "a
 waitFor("Playing")
 local before, bBefore = Profiles.get(a).stars, Profiles.get(b)
 local bStars = bBefore.stars
-step(R.FullSeconds)
+walk(R.FullSeconds, a)
 H.leave(b)
 check(phase() == "Ended", "leaving ends it")
 check(bBefore.stars == bStars and #summaries(b) == 1, "nothing for leaving")
