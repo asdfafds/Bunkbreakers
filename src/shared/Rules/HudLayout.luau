@@ -470,8 +470,13 @@ function HudLayout.lobbyScreen(screen: Screen, boxes: boolean?): Layout
 			if not clear(rects.rank, values(taken), width, height) then
 				rects.rank = freeSpot(screen, w, tall, values(taken))
 			end
-			if clear(rects.rank, values(taken), width, height) then
-				break
+			local others = values(taken)
+			if clear(rects.rank, others, width, height) then
+				-- The wardrobe button still needs room beside it.
+				table.insert(others, rects.rank :: Rect)
+				if clear(freeSpot(screen, 112, 40, others), others, width, height) then
+					break
+				end
 			end
 		end
 		taken.rank = rects.rank
