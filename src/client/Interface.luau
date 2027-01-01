@@ -226,7 +226,7 @@ for i, id in Kits.Order do
 end
 
 -- Shop
-local shop = ShopPanel.create(screen, { make = make, text = text, button = button }, function()
+local shop = ShopPanel.create({ make = make, text = text, button = button }, function()
 	Interface.setShopOpen(false)
 end)
 

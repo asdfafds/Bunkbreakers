@@ -4,6 +4,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -48,8 +49,16 @@ local function nearShop(): boolean
 	return false
 end
 
-function ShopPanel.create(screen: Instance, ui: Ui, close: () -> ())
+function ShopPanel.create(ui: Ui, close: () -> ())
 	local make, text, button = ui.make, ui.text, ui.button
+
+	-- A layer of its own, or panels added later (practice, for one) cover the tabs and Close and take the clicks.
+	local layer = make("ScreenGui", {
+		Name = "BedWarsPlusShop",
+		ResetOnSpawn = false,
+		DisplayOrder = 4,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	}, Players.LocalPlayer:WaitForChild("PlayerGui"))
 
 	local panel: Frame = make("Frame", {
 		Name = "Shop",
@@ -66,7 +75,7 @@ function ShopPanel.create(screen: Instance, ui: Ui, close: () -> ())
 		SelectionBehaviorDown = Enum.SelectionBehavior.Stop,
 		SelectionBehaviorLeft = Enum.SelectionBehavior.Stop,
 		SelectionBehaviorRight = Enum.SelectionBehavior.Stop,
-	}, screen)
+	}, layer)
 	make("UICorner", { CornerRadius = UDim.new(0, 12) }, panel)
 	make("UISizeConstraint", { MaxSize = Vector2.new(520, 460) }, panel)
 
@@ -263,11 +272,17 @@ function ShopPanel.create(screen: Instance, ui: Ui, close: () -> ())
 		end
 	end)
 
+	-- Roblox draws chat above every game panel, where it covers the left-hand tabs.
+	local chatWasOn = true
 	local function setOpen(open: boolean)
 		if panel.Visible == open then
 			return
 		end
 		panel.Visible = open
+		if open then
+			chatWasOn = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Chat)
+		end
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, not open and chatWasOn)
 		if open then
 			footer.Text = ""
 			refresh()
