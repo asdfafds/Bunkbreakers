@@ -57,7 +57,7 @@ local function memory(samples: boolean): Store
 			for userId, score in values[board] do
 				table.insert(list, { userId = userId, score = score })
 			end
-			table.sort(list, function(a, b)
+			table.sort(list, function(a: Leaderboards.Entry, b: Leaderboards.Entry)
 				return a.score > b.score
 			end)
 			while #list > count do
