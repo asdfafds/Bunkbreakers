@@ -13,6 +13,19 @@ local Round = require(script.Parent.Parent.Round)
 -- What the clients draw for each bow's arrow.
 local LOOKS = { bow = "Arrow", crossbow = "Bolt", redBow = "RedArrow" }
 
+-- One reload for all the bows, so changing bow never beats the wait of the one just shot. A shot may
+-- arrive a little early, since ping varies, but the next wait is counted from when it was due: however
+-- a client spaces its requests, it never gets more than EarlyAllowance ahead of the honest rate.
+local function tryShoot(state: Roster.State, cooldown: number): boolean
+	local now = os.clock()
+	local due = state.cooldowns.bow or 0
+	if now < due - Config.Arrow.EarlyAllowance then
+		return false
+	end
+	state.cooldowns.bow = math.max(now, due) + cooldown
+	return true
+end
+
 local function onShoot(player: Player, bowId: unknown, aim: unknown)
 	if type(bowId) ~= "string" or typeof(aim) ~= "Vector3" then
 		return
@@ -38,7 +51,7 @@ local function onShoot(player: Player, bowId: unknown, aim: unknown)
 	if not inventory.owned[bowId] or inventory.items.arrows < 1 then
 		return
 	end
-	if not Roster.tryUse(state, bowId, bow.Cooldown) then
+	if not tryShoot(state, bow.Cooldown) then
 		return
 	end
 	Inventory.useItem(inventory, "arrows")
