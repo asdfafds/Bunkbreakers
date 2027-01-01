@@ -15,7 +15,8 @@ check(#items == 6, "six trails")
 -- Anything saturated must keep away from the hue of every team.
 local function nearTeam(hex: string): boolean
 	local function hsv(h: string)
-		local r, g, b = tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255
+		local r, g, b =
+			tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255
 		local high, low = math.max(r, g, b), math.min(r, g, b)
 		local d = high - low
 		local hue = if d == 0
