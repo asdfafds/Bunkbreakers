@@ -27,6 +27,7 @@ local NAMES = {
 	"WearCosmetic", -- (slot: string, cosmeticId: string) "" takes it off
 	"Queue", -- (kind: string) "casual", "ranked" or "leave"
 	"Ready", -- () asks for the current state once the interface is listening
+	"LobbyPractice", -- (aim: Vector3) use the dummies or bridging strip while queued
 	-- server to client
 	"Inventory",
 	"MatchState",
