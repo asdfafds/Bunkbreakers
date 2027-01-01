@@ -65,6 +65,7 @@ local function play(style: Style, seconds: number): (number, any)
 			end
 			local bearing = math.rad(heading)
 			local aim = math.rad(heading + style.aimError())
+			Rules.swung(t, arrival, math.cos(aim), math.sin(aim))
 			Rules.hit(t, arrival, {
 				target = if flip then 2 else 1,
 				distance = style.distance(),
@@ -311,6 +312,165 @@ for _, style in HONEST do
 	print(string.format("  honest %-24s highest %.1f", style.name, report[style.name]))
 end
 
+-- Habits of aim -------------------------------------------------------------------
+-- Many whole matches, one tracker per player, with swings that miss, turns between targets and arrows.
+type Hand = {
+	name: string,
+	swing: () -> number, -- degrees off the true direction on a swing
+	arrow: () -> number, -- and on each axis of a led arrow
+	standing: boolean?,
+	bots: boolean?, -- enemies that walk straight and evenly
+	wall: (() -> number)?, -- how close they come to a hidden enemy they know is there
+}
+
+-- Aim help pulls most of the way onto the target, but the thumb still wobbles.
+local function helped(deviation: number): () -> number
+	return function()
+		return normal(deviation) * 0.3 + normal(1.5)
+	end
+end
+
+local function lead(arrow: () -> number): number?
+	local speed, gravity = Config.Bows.bow.Speed, Config.Arrow.Gravity
+	local from = { X = 0, Y = 0, Z = 0 }
+	local to = { X = between(-20, 20), Y = between(-8, 8), Z = between(35, 100) }
+	local velocity = { X = if math.random() < 0.5 then 16 else -16, Y = 0, Z = between(-6, 6) }
+	-- Solve it here too, independently: the time at which the arrow's speed is just enough.
+	local time, x, y, z = 0.5, 0, 0, 0
+	for _ = 1, 20 do
+		x, y, z = to.X + velocity.X * time, to.Y + gravity * time ^ 2 / 2, to.Z + velocity.Z * time
+		time = math.sqrt(x * x + y * y + z * z) / speed
+	end
+	local yaw = math.atan2(x, z) + math.rad(arrow())
+	local pitch = math.atan2(y, math.sqrt(x * x + z * z)) + math.rad(arrow())
+	local aim = {
+		X = math.sin(yaw) * math.cos(pitch),
+		Y = math.sin(pitch),
+		Z = math.cos(yaw) * math.cos(pitch),
+	}
+	return Rules.leadError(from, aim, speed, gravity, to, velocity)
+end
+
+-- The match in which the player first reached the limit, and the highest level seen.
+local function career(hand: Hand, matches: number): (number?, number, any)
+	local t = Rules.new()
+	local now, highest, worst, noticed = 100, 0, {}, nil
+	local heading, aimed = 0, 0
+	for match = 1, matches do
+		for swing = 1, 150 do
+			now += COOLDOWN + between(0.01, 0.4)
+			if not hand.standing then
+				heading += if hand.bots then 7 else normal(25)
+				if math.random() < 0.2 then
+					heading += between(60, 180) -- turns to someone else
+				end
+			else
+				heading += normal(6) -- strafing round a target that does not move
+			end
+			aimed = heading + hand.swing()
+			Rules.attack(t, now, "swing", COOLDOWN)
+			Rules.swung(t, now, math.cos(math.rad(aimed)), math.sin(math.rad(aimed)))
+			if math.random() < 0.6 then
+				Rules.hit(t, now, {
+					target = 1,
+					distance = between(4, REACH - 0.5),
+					toX = math.cos(math.rad(heading)),
+					toZ = math.sin(math.rad(heading)),
+					aimX = math.cos(math.rad(aimed)),
+					aimZ = math.sin(math.rad(aimed)),
+				})
+			end
+			if hand.wall and swing % 6 == 0 then
+				Rules.behindWall(t, math.abs(hand.wall()))
+			end
+			if swing % 5 == 0 then
+				local off = lead(hand.arrow)
+				if off then
+					Rules.shot(t, off)
+				end
+			end
+			if swing % 3 == 0 then
+				local level, parts = Rules.update(t, now, REACH)
+				if level > highest then
+					highest, worst = level, parts
+				end
+				if level >= LIMIT then
+					noticed = noticed or match
+				end
+			end
+		end
+		table.clear(t.hits) -- as between matches on the server
+		now += 60
+	end
+	return noticed, highest, worst
+end
+
+local HANDS: { Hand } = {
+	{ name = "average mouse", swing = spread(8), arrow = spread(2.5), wall = spread(8) },
+	{ name = "good mouse", swing = spread(3), arrow = spread(1.2), wall = spread(5) },
+	{ name = "superb mouse", swing = spread(1.6), arrow = spread(0.7), wall = spread(3) },
+	{
+		name = "laggy",
+		swing = function()
+			return normal(7) + between(-6, 6)
+		end,
+		arrow = spread(3),
+	},
+	{ name = "touch with aim help", swing = helped(18), arrow = helped(6) },
+	{ name = "gamepad with aim help", swing = helped(9), arrow = helped(3) },
+	{ name = "standing targets", swing = spread(1.5), arrow = spread(0.8), standing = true },
+	{ name = "bots as targets", swing = spread(2), arrow = spread(0.8), bots = true },
+}
+
+local SUBTLE: { Hand } = {
+	{ name = "subtle aim bot", swing = spread(0.8), arrow = spread(8) },
+	{ name = "subtle bow bot", swing = spread(8), arrow = spread(0.3) },
+	{ name = "subtle aim bot through walls", swing = spread(0.9), arrow = spread(0.4), wall = spread(0.5) },
+}
+
+do
+	local peak = {}
+	local slowest = {}
+	for seed = 1, 25 do -- passed with 100; fewer keeps the suite quick
+		math.randomseed(1000 + seed)
+		for _, hand in HANDS do
+			local noticed, level, parts = career(hand, 8)
+			check(not noticed, `honest "{hand.name}" scored {level} (seed {seed}): {describe(parts)}`)
+			peak[hand.name] = math.max(peak[hand.name] or 0, level)
+		end
+		for _, hand in SUBTLE do
+			local noticed, level, parts = career(hand, 4)
+			check(noticed, `"{hand.name}" only scored {level} (seed {seed}): {describe(parts)}`)
+			slowest[hand.name] = math.max(slowest[hand.name] or 0, noticed or 99)
+		end
+	end
+	for _, hand in HANDS do
+		print(string.format("  honest %-24s highest %.1f", hand.name, peak[hand.name]))
+	end
+	for _, hand in SUBTLE do
+		print(string.format("  cheat %-28s noticed by match %d", hand.name, slowest[hand.name]))
+	end
+end
+
+-- Too few samples say nothing, and neither does a shot that needs no lead
+do
+	local t = Rules.new()
+	for _ = 1, 11 do
+		Rules.shot(t, 0)
+		Rules.behindWall(t, 0)
+	end
+	check(Rules.score(t, 100, REACH) == 0, "eleven perfect samples are not enough")
+	local from, to = { X = 0, Y = 0, Z = 0 }, { X = 0, Y = 0, Z = 60 }
+	local aim = { X = 0, Y = 0, Z = 1 }
+	local function off(velocity)
+		return Rules.leadError(from, aim, 170, 50, to, velocity)
+	end
+	check(off({ X = 0, Y = 0, Z = 0 }) == nil, "a standing target")
+	check(off({ X = 0, Y = 0, Z = -16 }) == nil, "a target coming straight on")
+	check(off({ X = 16, Y = 40, Z = 0 }) == nil, "a target in mid jump")
+	check(off({ X = 0 / 0, Y = 0, Z = 0 }) == nil, "nonsense velocity")
+end
+
 -- The record fades, and a new episode is only announced once it has properly fallen.
 do
 	local t = Rules.new()
@@ -368,6 +528,33 @@ check(level(b) == 0, "the victim is not blamed")
 -- Nothing is done to them
 check(H.Roster.get(a) and H.Round.activeTeam(a) and a.Parent, "the player plays on")
 check(a.GetAttribute(a, "FairPlayScore") == nil, "nothing is put where clients could read it")
+-- The other one now leads every arrow exactly onto the first as they run past, clicking again mid-reload
+do
+	local speed, gravity = Config.Bows.bow.Speed, Config.Arrow.Gravity
+	local state = H.Roster.get(b)
+	state.equipped = "bow"
+	H.moveTo(b, Vector3.new(0, 60, 0))
+	H.moveTo(a, Vector3.new(0, 60, 60))
+	a.Character.HumanoidRootPart.AssemblyLinearVelocity = Vector3.new(16, 0, 0)
+	local offset = a.Character.HumanoidRootPart.Position - Vector3.new(0, 60 + Config.Arrow.EyeHeight, 0)
+	local time, needed = 0.4, offset
+	for _ = 1, 20 do
+		needed = offset + Vector3.new(16 * time, gravity * time * time / 2, 0)
+		time = needed.Magnitude / speed
+	end
+	for shot = 1, 30 do
+		for _ = 1, if shot <= 11 then 2 else 1 do
+			send(b, "Shoot", "bow", needed.Unit)
+		end
+		step(Config.Bows.bow.Cooldown + 0.05)
+		if shot == 11 then
+			step(1.2)
+			check(level(b) == 0, `eleven arrows scored {level(b)}`)
+		end
+	end
+	step(1.2)
+	check(level(b) >= LIMIT, `perfectly led arrows scored {level(b)}`)
+end
 H.leave(a)
 check(level(a) == 0, "forgotten when they leave")
 
