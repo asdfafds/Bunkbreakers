@@ -88,11 +88,14 @@ function Swing.play(character: Model)
 	local arm = arms[character]
 	if not arm or arm.joint ~= joint then
 		-- Kept from the first swing, so that one begun during another doesn't take a raised arm for rest.
-		arm = if joint then { joint = joint, welds = {} } else botArm(character)
-		if not arm then
+		local made: Arm? = if joint then nil else botArm(character)
+		if joint then
+			made = { joint = joint, welds = {} } :: Arm
+		end
+		if not made then
 			return
 		end
-		arms[character] = arm
+		arms[character] = made :: Arm
 	end
 	swings[character] = os.clock()
 	sound("rbxasset://sounds/action_jump.mp3", 1.8, 0.35, root)
