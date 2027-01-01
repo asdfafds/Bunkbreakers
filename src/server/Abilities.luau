@@ -114,7 +114,12 @@ return {
 	end,
 
 	bramble = function(ctx: Context): boolean
-		return Bramble.use(ctx.player, ctx.root, ctx.team, ctx.aim)
+		local used = Bramble.use(ctx.player, ctx.root, ctx.team, ctx.aim)
+		local state = Roster.get(ctx.player)
+		if used and state then
+			state.protectedUntil = 0 -- thorns are an attack, and attacking gives up spawn protection
+		end
+		return used
 	end,
 
 	trestle = function(ctx: Context): boolean
