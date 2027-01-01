@@ -42,6 +42,11 @@ local serverBlocks: { [string]: number } = {} -- counts as the server last sent 
 local floorY = 0
 local tapped: Vector2? = nil
 local tappedAt = 0
+-- A held button lays bridges and towers on its own. A block placed by pointing is only repeated once you have
+-- moved the pointer or yourself, or it would stack towards the camera.
+local freshPress = false
+local lastPointer = Vector2.zero
+local lastStand = Vector3.zero
 
 -- Outlines the block you are about to place or break.
 local preview = Instance.new("Part")
@@ -160,7 +165,8 @@ local function updateFloor(root: BasePart)
 	end
 end
 
-local function placeTarget(root: BasePart, screen: Vector2?): Cell?
+-- The second result is true for a cell picked by pointing at it, rather than a bridge or tower step.
+local function placeTarget(root: BasePart, screen: Vector2?): (Cell?, boolean?)
 	updateFloor(root)
 	local hit = worldRay(screen)
 	local aimed: Cell? = nil
@@ -178,29 +184,38 @@ local function placeTarget(root: BasePart, screen: Vector2?): Cell?
 	local feet = Grid.toCell(root.Position)
 	local low = aimed ~= nil and aimed.y <= floorY + 1
 
-	-- Jumping on the spot while pointing low nearby builds a tower under you. It stays the target for as long as
+	-- Jumping on the spot while pointing nearby, below your head, builds a tower under you. It stays the target for as long as
 	-- jump is held, so nothing is dropped beside you between hops.
 	local height = root.Position.Y - (floorY * SIZE + SIZE / 2)
-	local jumping = height > 3.8 or (humanoid ~= nil and humanoid.Jump)
-	if aimed and low and not moving and jumping and isFilled({ x = feet.x, y = floorY, z = feet.z }) then
+	local jumping = height > 3.8
+		or (humanoid ~= nil and humanoid.Jump)
+		or UserInputService:IsKeyDown(Enum.KeyCode.Space)
+	if aimed and aimed.y <= feet.y and not moving and jumping and isFilled({ x = feet.x, y = floorY, z = feet.z }) then
 		if math.abs(aimed.x - feet.x) <= 3 and math.abs(aimed.z - feet.z) <= 3 then
-			return { x = feet.x, y = floorY + 1, z = feet.z }
+			return { x = feet.x, y = floorY + 1, z = feet.z }, false
 		end
 	end
 
 	-- Walking either way off an edge bridges along the way you're going, even if the pointer is on the floor.
 	local look = if moving then move else cameraAim()
 	local edge = Building.bridge(at.x, floorY, at.z, look.X, look.Z, isFilled)
-	if edge and inReach(edge, root) and (not aimed or (moving and low)) then
-		return edge
+	if edge and inReach(edge, root) then
+		if not aimed or (moving and low) then
+			return edge, false
+		end
+		-- A block dropped on the brink, right where you're looking, would only trip you. Bridge instead.
+		local beside = math.abs(aimed.x - edge.x) + math.abs(aimed.z - edge.z) <= 1
+		if beside and aimed.y == floorY + 1 and Building.inWay(aimed, at.x, at.z, look.X, look.Z) then
+			return edge, false
+		end
 	end
 	-- Don't let a held button wall off your own path.
 	if aimed and moving and aimed.y > floorY and aimed.y <= floorY + 2 then
 		if Building.inWay(aimed, at.x, at.z, move.X, move.Z) then
-			return nil
+			return nil, nil
 		end
 	end
-	return aimed
+	return aimed, true
 end
 
 -- The same test the server makes: is the middle of any side of the block facing the eye in view?
@@ -291,9 +306,18 @@ local function open(cell: Cell): boolean
 end
 
 local function place(root: BasePart, slot: string, screen: Vector2?)
-	local cell = placeTarget(root, screen)
+	local cell, pointed = placeTarget(root, screen)
 	if not cell or not open(cell) or overlapsSomeone(cell) then
 		return
+	end
+	local pointer = screen or UserInputService:GetMouseLocation()
+	if pointed and not freshPress then
+		if
+			(pointer - lastPointer).Magnitude < 16
+			and ((root.Position - lastStand) * Vector3.new(1, 0, 1)).Magnitude < SIZE
+		then
+			return
+		end
 	end
 	-- Under your own feet, wait for the top of the jump: the server sees you a moment later than you do.
 	local feet = Grid.toCell(root.Position)
@@ -301,6 +325,7 @@ local function place(root: BasePart, slot: string, screen: Vector2?)
 		return
 	end
 	nextUse = os.clock() + PLACE_GAP
+	freshPress, lastPointer, lastStand = false, pointer, root.Position
 	-- The block stands and is counted as spent at once; the server's reply corrects both if it refuses.
 	local me = State.me()
 	Predicted.add(cell, slot, me and me.team)
@@ -465,13 +490,20 @@ function Controls.start()
 	UserInputService.TouchTapInWorld:Connect(function(position, handled)
 		if not handled then
 			tapped, tappedAt = position, os.clock()
+			freshPress = true
 			Controls.use(position)
 		end
 	end)
 
 	-- A click shorter than a frame would be over before the loop below saw it.
 	UserInputService.InputBegan:Connect(function(input, handled)
-		if not handled and input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if handled then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.ButtonR2 then
+			freshPress = true
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
+			freshPress = true
 			Controls.use(nil)
 		end
 	end)
@@ -488,6 +520,14 @@ function Controls.start()
 		end
 		if holding then
 			Controls.use(padPoint())
+		end
+		-- After new blocks, so that asking again never holds the bridge up.
+		if os.clock() >= nextUse and State.canAct() then
+			local cell, kind = Predicted.resend()
+			if cell and kind then
+				nextUse = os.clock() + PLACE_GAP
+				Net.Place:FireServer(cell, kind)
+			end
 		end
 		local root = rootPart()
 		local slot = State.selected
