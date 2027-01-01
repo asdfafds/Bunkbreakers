@@ -64,7 +64,11 @@ local function show(summary: any)
 		row(34 + (i - 1) * ROW, line.text, if line.stars > 0 then `+{line.stars}` else tostring(line.stars), 13, WHITE)
 	end
 	local below = 40 + #lines * ROW
-	local owned = if not summary.saved then "not saved" elseif summary.total then `you have ★ {summary.total}` else ""
+	local owned = if not summary.saved
+		then "not saved"
+		elseif summary.pending then "not saved yet, still trying"
+		elseif summary.total then `you have ★ {summary.total}`
+		else ""
 	row(below, `★ {summary.stars} earned`, owned, 15, GOLD)
 	button(frame, {
 		Name = "Close",

@@ -57,7 +57,7 @@ local function start()
 		AnchorPoint = Vector2.new(0, 0),
 		Position = UDim2.new(0, 12, 0.5, 124),
 		Size = UDim2.fromOffset(112, 40),
-		Text = "      Bed colour",
+		Text = "      Bed color",
 		TextSize = 13,
 		Visible = false,
 	}, function() end)

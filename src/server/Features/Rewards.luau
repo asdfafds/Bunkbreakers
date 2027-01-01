@@ -118,6 +118,7 @@ local function finish(winner: string?)
 			lines = lines,
 			total = if data then data.stars else nil,
 			saved = saved,
+			pending = saved and Profiles.struggling(player),
 		})
 	end
 	table.clear(records)

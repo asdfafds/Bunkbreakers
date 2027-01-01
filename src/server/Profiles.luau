@@ -78,6 +78,11 @@ function Profiles.update(player: Player, change: (data: Profile.Data) -> boolean
 	return true
 end
 
+-- Whether their changes can't be stored at the moment. They are kept, and storing them is tried again.
+function Profiles.struggling(player: Player): boolean
+	return loaded[player] ~= nil and saves().struggling(player.UserId)
+end
+
 -- Starts loading. `get` answers once the save has arrived, which may be at once or much later.
 function Profiles.add(player: Player)
 	local userId = player.UserId
