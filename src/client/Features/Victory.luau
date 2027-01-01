@@ -167,7 +167,7 @@ builders.victory_fireworks = function(folder)
 			if burst ~= rocket.burst then
 				rocket.burst = burst
 				rocket.center =
-					Vector3.new(random:NextNumber(-3.5, 3.5), random:NextNumber(10, 15), random:NextNumber(-3.5, 3.5))
+					Vector3.new(random:NextNumber(-2.8, 2.8), random:NextNumber(10, 15), random:NextNumber(-2.8, 2.8))
 				local color = Color3.fromHex(PAPER[random:NextInteger(1, #PAPER)])
 				for _, spark in rocket.sparks do
 					spark.part.Color = color
