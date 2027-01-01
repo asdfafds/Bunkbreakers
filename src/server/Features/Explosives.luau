@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
+local Hittables = require(script.Parent.Parent.Hittables)
 local Inventory = require(Shared.Rules.Inventory)
 local Net = require(Shared.Net)
 local Rules = require(Shared.Rules.Explosives)
@@ -109,8 +110,9 @@ end
 local function explodeTnt(tnt: Thrown)
 	local center = tnt.part.Position
 	tnt.part:Destroy()
-	World.blast(center, TNT.RadiusCells, TNT.BlockPower, tnt.team)
 	local radius = TNT.RadiusCells * SIZE
+	Hittables.blast(center, radius, tnt.team) -- before the walls go, so a wall still shields
+	World.blast(center, TNT.RadiusCells, TNT.BlockPower, tnt.team)
 	burst(tnt, "tnt", center, radius, function(distance)
 		return TNT.Damage * (1 - distance / (radius + SIZE))
 	end, TNT.Knockback, TNT.Lift)
@@ -138,6 +140,7 @@ end
 
 local function explodeBall(ball: Ball, center: Vector3)
 	ball.part:Destroy()
+	Hittables.blast(center, FIREBALL.Radius, ball.team)
 	damageClay(center, ball.team)
 	burst(ball, "fireball", center, FIREBALL.Radius, function()
 		return FIREBALL.Damage
@@ -156,6 +159,13 @@ local function contact(ball: Ball, goal: Vector3): Vector3?
 			if not nearest or (position - from).Magnitude < (nearest - from).Magnitude then
 				nearest = position
 			end
+		end
+	end
+	local thing, thingAt = Hittables.touching(from, stop, FIREBALL.HitRadius, ball.team)
+	if thing then
+		local point = from:Lerp(stop, thingAt)
+		if not nearest or (point - from).Magnitude < (nearest - from).Magnitude then
+			nearest = point
 		end
 	end
 	if nearest then

@@ -1,18 +1,19 @@
 --!strict
 -- The Bramble kit: a patch of thorns on the floor that slows enemies who cross it. It hurts nobody. Enemies
--- can jump it, clear it with one swing of a sword or hammer, or break the block under it.
+-- can jump it, clear it with one swing of a sword or hammer or an explosion, or break the block under it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Combat = require(Shared.Rules.Combat)
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
+local Hittables = require(script.Parent.Parent.Hittables)
 local Net = require(Shared.Net)
 local Signals = require(script.Parent.Parent.Signals)
 local Targets = require(script.Parent.Parent.Targets)
 local World = require(script.Parent.Parent.World)
 
 type Cell = { x: number, y: number, z: number }
-type Patch = { owner: Player, team: string, cell: Cell, model: Model, centre: Vector3, age: number }
+type Patch = { owner: Player, team: string, cell: Cell, model: Model, centre: Vector3, age: number, unlist: () -> () }
 
 local LIMIT = 2 -- per player; a third withers the oldest
 local LIFETIME = 60
@@ -100,6 +101,7 @@ end
 
 local function remove(index: number, broken: boolean)
 	local patch = table.remove(patches, index) :: Patch
+	patch.unlist()
 	patch.model:Destroy()
 	if broken then
 		Net.Effect:FireAllClients("ThornsBroken", { position = patch.centre })
@@ -141,7 +143,21 @@ function Bramble.use(player: Player, root: BasePart, team: string, aim: Vector3)
 		folder = created
 	end
 	model.Parent = folder
-	table.insert(patches, { owner = player, team = team, cell = chosen, model = model, centre = centre, age = 0 })
+	local patch: Patch
+	local unlist = Hittables.add({
+		team = team,
+		position = centre + Vector3.new(0, 0.5, 0),
+		radius = HALF,
+		aimable = false,
+		hit = function()
+			local index = table.find(patches, patch)
+			if index then
+				remove(index, true)
+			end
+		end,
+	})
+	patch = { owner = player, team = team, cell = chosen, model = model, centre = centre, age = 0, unlist = unlist }
+	table.insert(patches, patch)
 	Net.Effect:FireAllClients("Thorns", { position = centre })
 	return true
 end

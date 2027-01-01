@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Net)
+local Hittables = require(script.Parent.Hittables)
 local Signals = require(script.Parent.Signals)
 local Targets = require(script.Parent.Targets)
 local World = require(script.Parent.World)
@@ -20,6 +21,7 @@ export type Launch = {
 	-- Called once, for a body (target) or a surface (nil). Not called if the lifetime runs out.
 	onHit: (target: Targets.Target?, position: Vector3, normal: Vector3) -> (),
 	effect: string?,
+	strikes: boolean?, -- damages the other teams' Hittables, and stops on them
 }
 type Live = { id: number, launch: Launch, position: Vector3, velocity: Vector3, age: number }
 
@@ -75,7 +77,14 @@ local function advance(item: Live, dt: number, targets: { Targets.Target })
 	local wall = workspace:Raycast(from, to - from, walls)
 	local stop = if wall then wall.Position else to
 	local target, along = firstBody(launch, from, stop, targets)
-	if target then
+	local thing, thingAlong = nil :: Hittables.Thing?, math.huge
+	if launch.strikes then
+		thing, thingAlong = Hittables.touching(from, stop, launch.radius, launch.team)
+	end
+	if thing and thingAlong < along then
+		finish(item, from:Lerp(stop, thingAlong), false)
+		thing.hit(1)
+	elseif target then
 		local position = from:Lerp(stop, along)
 		finish(item, position, false)
 		launch.onHit(target, position, -item.velocity.Unit)

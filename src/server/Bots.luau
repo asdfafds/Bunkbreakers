@@ -12,6 +12,7 @@ local Walk = require(Shared.Rules.Walk)
 local ActiveMap = require(Shared.Maps.Active)
 local Map = ActiveMap.Map
 local Damage = require(script.Parent.Damage)
+local Hittables = require(script.Parent.Hittables)
 local Signals = require(script.Parent.Signals)
 local Targets = require(script.Parent.Targets)
 local World = require(script.Parent.World)
@@ -41,11 +42,13 @@ type Bot = {
 	staggerUntil: number,
 	diedAt: number?,
 	floor: number, -- the cell height it last stood at
+	chopAt: number?, -- when it may next swing at a thing
 	path: { Walk.Cell }?, -- the way round, while walking straight won't do
 	pathAt: number,
 }
 
 local SIZE = Config.CellSize
+local CHOP_EVERY = 1 -- seconds between swings at a pennant or the like
 local REPLAN = 1 -- seconds a way round is kept before it is worked out again
 local SEARCH = 1200 -- cells looked at per search, at most
 local WIDTH = 0.3 -- cells either side of its line that must be clear
@@ -418,6 +421,27 @@ local function route(bot: Bot, position: Vector3, goal: BotBrain.Vec, now: numbe
 	return x, z
 end
 
+-- A bot with nobody to swing at cuts at whatever of the other team's is in reach, such as a pennant.
+local function chop(bot: Bot, body: Body, now: number)
+	if now < (bot.chopAt or 0) then
+		return
+	end
+	local from = body.root.Position
+	for _, thing in Hittables.near(from, Config.Combat.Reach, bot.spec.team) do
+		if thing.aimable then
+			bot.chopAt = now + CHOP_EVERY
+			bot.protectedUntil = 0
+			local offset = thing.position - from
+			if offset.X ~= 0 or offset.Z ~= 0 then
+				body.face.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(offset.X, 0, offset.Z))
+			end
+			Net.Effect:FireAllClients("swing", { bot = body.model })
+			thing.hit(1)
+			return
+		end
+	end
+end
+
 local function think(bot: Bot, body: Body, all: { Targets.Target }, params: RaycastParams, now: number)
 	local position = body.root.Position
 	local enemies: { BotBrain.Enemy } = {}
@@ -502,6 +526,8 @@ local function think(bot: Bot, body: Body, all: { Targets.Target }, params: Rayc
 		if target then
 			swing(bot, body, params, target, attack.hits)
 		end
+	elseif not (thrown or now < bot.staggerUntil) then
+		chop(bot, body, now)
 	end
 end
 
