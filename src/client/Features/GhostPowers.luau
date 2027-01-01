@@ -359,7 +359,7 @@ function GhostPowers.start()
 		Name = "GhostButtons",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -10),
+		Position = UDim2.new(0.5, 0, 1, -82), -- above the "You are a ghost" panel of GhostFlight
 		Size = UDim2.fromOffset(166, 66),
 		Visible = false,
 	}, Interface.screen)
