@@ -335,6 +335,11 @@ local function chatCorner(size: Vector2): (number, number)
 		return HudLayout.chatGuess(size.X, size.Y)
 	end
 	local corner = chat.AbsolutePosition + chat.AbsoluteSize - root.AbsolutePosition
+	-- The typing box hangs under the window.
+	local input = TextChatService:FindFirstChildOfClass("ChatInputBarConfiguration")
+	if input and input.Enabled and input.AbsoluteSize.X > 0 then
+		corner = corner:Max(input.AbsolutePosition + input.AbsoluteSize - root.AbsolutePosition)
+	end
 	return corner.X, corner.Y
 end
 
@@ -614,6 +619,12 @@ function Interface.start()
 		darkenChat(chat)
 		for _, property in { "AbsolutePosition", "AbsoluteSize", "Enabled" } do
 			chat:GetPropertyChangedSignal(property):Connect(layout)
+		end
+	end
+	local input = TextChatService:FindFirstChildOfClass("ChatInputBarConfiguration")
+	if input then
+		for _, property in { "AbsolutePosition", "AbsoluteSize", "Enabled" } do
+			input:GetPropertyChangedSignal(property):Connect(layout)
 		end
 	end
 	Interface.refresh()
