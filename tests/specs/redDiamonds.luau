@@ -2,6 +2,7 @@
 local process = require("@lune/process")
 local H = require("../harness")
 local Generator = require("../../src/shared/Rules/Generator")
+local Shop = require("../../src/shared/Rules/Shop")
 local check, step, send = H.check, H.step, H.send
 local Config = H.Config
 local Ghosts = H.load(H.server.Ghosts)
@@ -64,12 +65,12 @@ end
 local function at(n)
 	return if times[n] then string.format("%d:%02d", times[n] // 60, times[n] // 1 % 60) else "never"
 end
-print(`red diamonds in a full match, one collector: {seen}; 3rd at {at(3)}, 20th at {at(20)}, 35th at {at(35)}`)
+local armorPrice = Shop.ById.armor5.Cost
+print(`red diamonds in a full match, one collector: {seen}; 3rd at {at(3)}, armor ({armorPrice}) at {at(armorPrice)}`)
 check(seen >= 30 and seen <= 32, `expected about 31 in 15 minutes, got {seen}`)
 check(times[1] > 39 and times[1] < 42, `first after 40 seconds, got {times[1]}`)
 check(Generator.intervalAt(Config.Generators.red, Config.Match.HardEndAt - 1) == 19, "19 seconds in the last stretch")
--- The owner's numbers can't reach Red Diamond armor: flagged, not changed. Update this if they do change.
-check(seen < 35, "a whole match now makes enough for the armor; revisit the report")
+check(times[armorPrice], `one collector can afford Red Diamond armor in a match: {seen} made, it costs {armorPrice}`)
 
 -- Nobody collecting: the pad stops at its cap and says so.
 step(Config.Match.EndedSeconds + 1)
