@@ -37,6 +37,7 @@ local EVENTS = {
 	OnServerEvent = true,
 	Died = true,
 	CharacterAdded = true,
+	CharacterRemoving = true,
 	PlayerAdded = true,
 	PlayerRemoving = true,
 	Heartbeat = true,
@@ -183,6 +184,9 @@ function methods.LoadCharacterAsync(self)
 	local root = newInstance("Part", "HumanoidRootPart")
 	root.Position, root.AssemblyLinearVelocity = Vector3.zero, Vector3.zero
 	root.Parent = character
+	if self.Character then
+		self.CharacterRemoving:Fire(self.Character)
+	end
 	self.Character = character
 	self.CharacterAdded:Fire(character)
 end
@@ -230,6 +234,16 @@ local fakeTask = {
 	end,
 	delay = function(seconds, fn)
 		table.insert(timers, { at = now + seconds, fn = fn })
+	end,
+	-- Runs on the next step, like the engine's "later this frame".
+	defer = function(fn, ...)
+		local args = table.pack(...)
+		table.insert(timers, {
+			at = now,
+			fn = function()
+				fn(table.unpack(args, 1, args.n))
+			end,
+		})
 	end,
 	wait = function()
 		error("task.wait is not expected here")
