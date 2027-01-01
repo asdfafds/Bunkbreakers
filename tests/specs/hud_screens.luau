@@ -123,6 +123,39 @@ for _, size in screens do
 	end
 end
 
+-- The chat sizes Roblox really reports (with its input bar), on windows of any width.
+for _, chat in { { 204, 189 }, { 204, 245 }, { 312, 238 } } do
+	for width = math.max(420, math.ceil(chat[1] / 0.9) * 2), 1400, 2 do
+		for _, height in { 640, 713, 1022 } do
+			for _, practice in { false, "open", "closed" } :: { any } do
+				local screen = {
+					width = width,
+					height = height,
+					touch = false,
+					chatRight = chat[1],
+					chatBottom = chat[2],
+					slots = 4,
+					practice = practice or nil,
+				}
+				local where = `{width}x{height}, real chat {chat[1]}x{chat[2]}, practice {practice}`
+				local rects = table.clone(HudLayout.play(screen).rects)
+				rects.giveRed, rects.speed = nil, nil
+				judge(where, screen, rects, HudLayout.reserved(screen))
+				if not practice then
+					judge(where .. " lobby", screen, HudLayout.lobbyScreen(screen).rects, HudLayout.reserved(screen))
+				end
+			end
+		end
+	end
+end
+-- The window it was seen on: 692 wide with the open menu.
+do
+	local screen = { width = 692, height = 713, touch = false, chatRight = 204, chatBottom = 189, slots = 4 } :: any
+	screen.practice = "open"
+	local rects = HudLayout.play(screen).rects
+	check(not HudLayout.overlaps(rects.top, rects.practice), "692 wide: the menu covers the timer")
+end
+
 -- Nonsense sizes and slot counts must not error.
 for _, bad in { { 0, 0 }, { 1, 5000 }, { 5000, 1 }, { 200, 200 } } do
 	local screen = { width = bad[1], height = bad[2], touch = true, chatRight = 9999, chatBottom = 9999, slots = 0 }
