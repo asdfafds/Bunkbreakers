@@ -12,7 +12,7 @@ for _, name in
 do
 	table.insert(CLIENT, name)
 end
-for _, name in { "BuyCosmetic", "WearCosmetic", "Queue", "Ready" } do
+for _, name in { "BuyCosmetic", "WearCosmetic", "Queue", "Ready", "LobbyPractice" } do
 	table.insert(CLIENT, name)
 end
 local source = fs.readFile("src/shared/Net.luau")
