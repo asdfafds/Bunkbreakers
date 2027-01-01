@@ -22,6 +22,11 @@
 
 After changing an inventory call `Roster.sendInventory(player)`. Clean up everything you create on `Signals.WorldReset`.
 
+## Maps
+Each map is a file in `src/shared/Maps`, listed in `Catalog.luau`. `Maps/Active` is the map in play. The fields of `Active.Map` change when the
+map does, so read `Active.Map.X` when you need it instead of saving a copy, or listen with `Active.onChange(fn)`. The server changes
+maps with `Round.setMap(id)`, only in the lobby. Clients follow the `Map` attribute on workspace.
+
 ## Client
 | Module | Use it for |
 |---|---|

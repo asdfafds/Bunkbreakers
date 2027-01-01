@@ -5,6 +5,8 @@
 2. Check that `Workspace.AuthorityMode` is `Server` in the Properties window.
 3. Press **Play**. A practice match starts after about 5 seconds, even when you're alone.
 4. To test real fights, use Studio's multi-client test with 2 or more players.
+   To start on another map, select Workspace, add a text attribute named `StudioMap` and set it to `Skyline` (Neon City), `Orbit`
+   (Star Station), `Frostpeak`, `Emberforge`, `Lagoon`, `Canopy`, `Sweetspire`, `Dunes` or `Updraft`. Then press Play.
 
 ## Controls
 | Action | PC | Gamepad | Phone |
