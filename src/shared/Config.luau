@@ -42,6 +42,7 @@ return {
 		MinAimDot = 0.35, -- how directly you must face the target
 		KnockbackForward = 35,
 		KnockbackUp = 22,
+		KnockbackHold = 0.12, -- seconds a hit's sideways push is held against the Humanoid's braking
 		SpawnProtection = 3,
 		KillCreditSeconds = 10,
 	},

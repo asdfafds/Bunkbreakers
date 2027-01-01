@@ -7,6 +7,7 @@ local Grid = require(Shared.Grid)
 local Inventory = require(Shared.Rules.Inventory)
 local Net = require(Shared.Net)
 local Rules = require(Shared.Rules.Explosives)
+local Carry = require(script.Parent.Parent.Carry)
 local Damage = require(script.Parent.Parent.Damage)
 local Roster = require(script.Parent.Parent.Roster)
 local Round = require(script.Parent.Parent.Round)
@@ -25,7 +26,6 @@ type Ball = Thrown & { velocity: Vector3 }
 local tnts: { Thrown } = {}
 local balls: { Ball } = {}
 local folder: Folder
-local holds: { [BasePart]: { attachment: Attachment, left: number } } = {}
 local walls: RaycastParams
 
 local function newPart(name: string, size: number, position: Vector3, color: Color3, material: Enum.Material): Part
@@ -42,35 +42,14 @@ local function newPart(name: string, size: number, position: Vector3, color: Col
 	return part
 end
 
-local function drop(root: BasePart)
-	local hold = holds[root]
-	if hold then
-		holds[root] = nil
-		hold.attachment:Destroy()
-	end
-end
-
--- A Humanoid brakes its sideways speed in mid air within a fifth of a second, which all but cancels a blast.
--- So the sideways part of the shove is held for as long as the upward part takes to come back down.
+-- The sideways part of a blast is held for as long as the upward part takes to come back down.
 local function carry(root: BasePart, push: Vector3)
-	drop(root)
+	Carry.drop(root)
 	local velocity = root.AssemblyLinearVelocity
-	local flat = Vector3.new(velocity.X, 0, velocity.Z)
-	if flat.Magnitude < 5 then
+	if Vector3.new(velocity.X, 0, velocity.Z).Magnitude < 5 then
 		return
 	end
-	local attachment = Instance.new("Attachment")
-	attachment.Name = "BlastCarry"
-	attachment.Parent = root
-	local force = Instance.new("LinearVelocity")
-	force.Attachment0 = attachment
-	force.RelativeTo = Enum.ActuatorRelativeTo.World
-	force.ForceLimitMode = Enum.ForceLimitMode.PerAxis
-	force.MaxAxesForce = Vector3.new(1, 0, 1) * ((root.AssemblyMass or 10) * 400) -- never holds anyone up
-	force.VectorVelocity = flat
-	force.Parent = attachment
-	local seconds = math.clamp(2 * push.Y / workspace.Gravity, 0.2, 0.6)
-	holds[root] = { attachment = attachment, left = seconds }
+	Carry.hold(root, velocity, math.clamp(2 * push.Y / workspace.Gravity, 0.2, 0.6), "BlastCarry")
 end
 
 -- Hurts enemies and pushes everyone in range, teammates and the thrower included.
@@ -169,12 +148,6 @@ local function contact(ball: Ball, goal: Vector3): Vector3?
 end
 
 local function step(dt: number)
-	for root, hold in holds do
-		hold.left -= dt
-		if hold.left <= 0 then
-			drop(root)
-		end
-	end
 	-- Copies, because a burst can end the match and clear these lists under us.
 	for _, tnt in table.clone(tnts) do
 		local index = table.find(tnts, tnt)
@@ -267,9 +240,6 @@ local function onUseItem(player: Player, itemId: unknown, rawAim: unknown)
 end
 
 local function clear()
-	for root in holds do
-		drop(root)
-	end
 	for _, list in { tnts :: { Thrown }, balls :: any } do
 		for _, thrown in list do
 			thrown.part:Destroy()

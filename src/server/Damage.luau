@@ -3,7 +3,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Combat = require(Shared.Rules.Combat)
+local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local Carry = require(script.Parent.Carry)
 local Roster = require(script.Parent.Roster)
 local Round = require(script.Parent.Round)
 local Signals = require(script.Parent.Signals)
@@ -49,6 +51,7 @@ function Damage.apply(hit: Hit): number?
 		-- On the ground, the Humanoid would cancel the push straight away.
 		target.humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 		target.root.AssemblyLinearVelocity += hit.knockback
+		Carry.nudge(target.root, hit.knockback, Config.Combat.KnockbackHold, "HitCarry")
 	end
 	target.humanoid:TakeDamage(damage)
 	if attacker and not own then
