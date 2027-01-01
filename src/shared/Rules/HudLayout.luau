@@ -89,6 +89,41 @@ function HudLayout.top(width: number, chatRight: number, chatBottom: number): To
 	}
 end
 
+export type Lobby = {
+	left: number,
+	y: number, -- the middle of the card
+	wide: boolean, -- both votes side by side; otherwise one at a time behind tabs
+	width: number,
+	height: number,
+	modeWidth: number,
+	mapWidth: number,
+}
+
+local LOBBY_LEFT = 230 -- the kit picker ends at 222
+local LOBBY_HEIGHT = 236 -- as tall as the kit picker
+local MODE_WIDTH, MAP_WIDTH, COLUMN_GAP = 137, 150, 6
+
+-- The card holding the lobby votes, level with the kit picker (which moves down to clear the chat).
+function HudLayout.lobby(width: number, height: number, chatRight: number, chatBottom: number): Lobby
+	local half = LOBBY_HEIGHT / 2
+	local y = height / 2
+	if chatRight > 12 then
+		y = math.max(y, math.min(chatBottom + 8 + half, height - half - 4))
+	end
+	local both = MODE_WIDTH + COLUMN_GAP + MAP_WIDTH
+	local wide = width >= LOBBY_LEFT + both + 8
+	local narrow = math.clamp(width - LOBBY_LEFT - 4, 110, MODE_WIDTH)
+	return {
+		left = LOBBY_LEFT,
+		y = math.floor(y),
+		wide = wide,
+		width = if wide then both else narrow,
+		height = LOBBY_HEIGHT,
+		modeWidth = if wide then MODE_WIDTH else narrow,
+		mapWidth = if wide then MAP_WIDTH else narrow,
+	}
+end
+
 -- Whole seconds left of a countdown that the server last reported `age` seconds ago.
 function HudLayout.secondsLeft(reported: number, age: number): number
 	return math.max(0, math.ceil(reported - age))

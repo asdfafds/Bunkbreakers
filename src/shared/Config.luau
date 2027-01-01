@@ -26,6 +26,9 @@ return {
 	},
 	DefaultMode = "doubles",
 
+	-- The map vote closes, and the world is swapped, this long before a match starts.
+	MapVote = { Choices = 3, LockSeconds = 6, LockSecondsInStudio = 3 },
+
 	Combat = {
 		SwordNames = { "Wood Sword", "Stone Sword", "Silver Sword", "Diamond Sword", "Red Diamond Sword" },
 		SwordDamage = { 15, 20, 27, 36, 45 },
