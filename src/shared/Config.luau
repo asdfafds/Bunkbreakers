@@ -200,6 +200,17 @@ return {
 	VentSpeed = 112,
 	VentCooldown = 1,
 
+	-- A lobby that sends players to separate match servers. Read docs/SERVERS.md before turning it on.
+	Servers = {
+		Enabled = false,
+		MinPlayers = 2, -- the fewest a match may start with, once SmallStartAfter has passed
+		SmallStartAfter = 45, -- seconds to hold out for a full match
+		RatingWindow = 100, -- ranked: how far apart ratings may be at first
+		RatingWiden = 8, -- and how much further for every second waited
+		ArriveSeconds = 60, -- how long a match server waits for its players
+		PollSeconds = 3,
+	},
+
 	Teams = {
 		{ Id = "Red", Color = "EF4444" },
 		{ Id = "Blue", Color = "3B82F6" },
