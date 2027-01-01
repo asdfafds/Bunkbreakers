@@ -81,11 +81,14 @@ local function send(s: Session)
 	})
 end
 
-local function teleport(player: Player, cell: Cell)
+local function teleport(player: Player, cell: Cell, lookAt: Cell)
 	local _, root = Roster.body(player)
 	if root and player.Character then
 		local position = Grid.standing(cell)
-		player.Character:PivotTo(CFrame.lookAt(position, Vector3.new(0, position.Y, 0)))
+		local towards = Grid.toWorld(lookAt) * Vector3.new(1, 0, 1) + Vector3.new(0, position.Y, 0)
+		player.Character:PivotTo(
+			if (towards - position).Magnitude > 0.1 then CFrame.lookAt(position, towards) else CFrame.new(position)
+		)
 		root.AssemblyLinearVelocity = Vector3.zero
 	end
 end
@@ -106,7 +109,7 @@ local function spawnBot(s: Session)
 		local base = baseOf(s.team)
 		request = {
 			team = s.enemy,
-			position = Grid.standing(Course.inFront(base, 3)),
+			position = Grid.standing(Course.station(base, 3)),
 			level = s.option,
 			role = "fighter",
 		}
@@ -170,8 +173,14 @@ local function loadout(s: Session)
 	Roster.sendInventory(s.player)
 end
 
-local function stationAt(s: Session): Cell
-	return if s.kind == "beds" then Course.inFront(baseOf(s.enemy), 4) else baseOf(s.team).spawn
+-- Puts the player where the activity starts, facing the bed to break or else the middle.
+local function goToStation(s: Session)
+	if s.kind == "beds" then
+		local base = baseOf(s.enemy)
+		teleport(s.player, Course.station(base, 4), base.bed[1])
+	else
+		teleport(s.player, baseOf(s.team).spawn, Map.Middle)
+	end
 end
 
 local function startBedRound(s: Session)
@@ -208,7 +217,7 @@ local function choose(s: Session, kind: string, option: string?)
 	Round.restoreBed(s.enemy)
 	loadout(s)
 	if kind ~= "free" then
-		teleport(s.player, stationAt(s))
+		goToStation(s)
 	end
 	if kind == "beds" then
 		startBedRound(s)
@@ -351,7 +360,7 @@ local function onStep(dt: number)
 	end
 	if s.rebuildAt and clock >= s.rebuildAt then
 		startBedRound(s)
-		teleport(s.player, stationAt(s))
+		goToStation(s)
 		send(s)
 	end
 
@@ -434,7 +443,7 @@ function Practice.start()
 			return
 		end
 		loadout(s)
-		teleport(player, stationAt(s))
+		goToStation(s)
 		if s.kind == "pvp" and not s.bot then
 			s.botAt = clock + 1
 		end

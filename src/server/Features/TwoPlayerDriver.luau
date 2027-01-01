@@ -14,12 +14,15 @@ local function run(service: any)
 	local Shared = ReplicatedStorage:WaitForChild("Shared")
 	local Config = require(Shared.Config)
 	local Grid = require(Shared.Grid)
+	local Course = require(Shared.Rules.PracticeCourse)
+	local Walk = require(Shared.Rules.Walk)
 	local ActiveMap = require(Shared.Maps.Active)
 	local Map = ActiveMap.Map
 	local Ghosts = require(server.Ghosts)
 	local Roster = require(server.Roster)
 	local Round = require(server.Round)
 	local Signals = require(server.Signals)
+	local World = require(server.World)
 
 	local results: { [string]: any } = { log = {} }
 	local started = os.clock()
@@ -159,12 +162,20 @@ local function run(service: any)
 		end
 	end
 
+	local function solid(x: number, y: number, z: number): boolean
+		return World.at({ x = x, y = y, z = z }) ~= nil
+	end
 	-- A flat strip on the victim's island, hitting along it so knockback doesn't leave the island.
 	local home = Grid.standing(baseB.spawn)
-	local radial = Vector3.new(home.X, 0, home.Z).Unit
-	local along = Vector3.new(-radial.Z, 0, radial.X)
-	local victimSpot = home - radial * 6
-	local attackerSpot = victimSpot - along * 5
+	local stripStart, stripX, stripZ = Walk.strip(solid, baseB.spawn, 6, 10)
+	if not stripStart then
+		log("no open strip on the victim's island")
+		finish()
+		return
+	end
+	local along = Vector3.new(stripX, 0, stripZ)
+	local attackerSpot = Grid.standing(stripStart)
+	local victimSpot = attackerSpot + along * 5
 	local function place()
 		(a.Character :: Model):PivotTo(CFrame.lookAt(attackerSpot, victimSpot));
 		(b.Character :: Model):PivotTo(CFrame.lookAt(victimSpot, attackerSpot))
@@ -290,7 +301,12 @@ local function run(service: any)
 		if not Round.bedUp(teamB) then
 			break
 		end
-		(a.Character :: Model):PivotTo(CFrame.new(Grid.toWorld(bedCell) + Vector3.new(0, 5, 0)))
+		-- From above, or from in front of the bed if the map has something over it.
+		local above = Grid.toWorld(bedCell) + Vector3.new(0, 5, 0)
+		if solid(bedCell.x, bedCell.y + 1, bedCell.z) or solid(bedCell.x, bedCell.y + 2, bedCell.z) then
+			above = Grid.standing(Course.station(baseB, 2))
+		end
+		(a.Character :: Model):PivotTo(CFrame.new(above))
 		task.wait(0.35)
 		invoke(a, "breakBlock", bed)
 	end

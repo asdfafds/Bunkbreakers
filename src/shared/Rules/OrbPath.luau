@@ -1,6 +1,6 @@
 --!strict
 -- Where a soul orb is at any moment, worked out from a seed, so the server and every client agree
--- without sending positions. Orbs stay in a ring around the middle tower, above the islands.
+-- without sending positions. Orbs stay in a ring around the middle of the map, above the floor layer.
 type Cell = { x: number, y: number, z: number }
 
 export type Region = { inner: number, outer: number, low: number, high: number } -- studs
@@ -27,7 +27,7 @@ function OrbPath.region(bounds: { min: Cell, max: Cell }, cellSize: number): Reg
 	local half = math.min(-bounds.min.x, bounds.max.x, -bounds.min.z, bounds.max.z) * cellSize
 	local top = bounds.max.y * cellSize
 	return {
-		inner = half * 0.2, -- clear of the tower
+		inner = half * 0.2, -- clear of the landmark in the middle
 		outer = half * 0.82,
 		low = top * 0.14, -- above an island's surface
 		high = top * 0.64,
@@ -68,6 +68,23 @@ function OrbPath.at(path: Path, age: number): (number, number, number)
 	return path.x + math.cos(turned) * path.radius,
 		path.y + math.sin(path.phase + age * path.rise) * path.bob,
 		path.z + math.sin(turned) * path.radius
+end
+
+-- Whether an orb on this path stays out of the solid ground, so it is never hidden inside a building or a hill.
+function OrbPath.clear(path: Path, boxes: { { min: Cell, max: Cell } }, cellSize: number): boolean
+	local function outside(at: number, reach: number, low: number, high: number): boolean
+		return at + reach < (low - 0.5) * cellSize or at - reach > (high + 0.5) * cellSize
+	end
+	for _, box in boxes do
+		if
+			not outside(path.x, path.radius, box.min.x, box.max.x)
+			and not outside(path.y, path.bob, box.min.y, box.max.y)
+			and not outside(path.z, path.radius, box.min.z, box.max.z)
+		then
+			return false
+		end
+	end
+	return true
 end
 
 return OrbPath

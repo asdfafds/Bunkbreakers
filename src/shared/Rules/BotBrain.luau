@@ -5,7 +5,7 @@ local Config = require("../Config")
 export type Vec = { X: number, Y: number, Z: number }
 export type Level = "easy" | "normal" | "hard"
 export type Role = "fighter" | "defender"
-export type Enemy = { id: number, position: Vec }
+export type Enemy = { id: number, position: Vec, hidden: boolean? } -- hidden: near, but behind something
 
 export type Memory = {
 	targetId: number?,
@@ -21,10 +21,12 @@ export type Input = {
 	role: Role,
 	level: Level,
 	home: Vec?,
-	enemies: { Enemy }, -- only the ones it can see
+	enemies: { Enemy }, -- the ones it knows about
 	staggered: boolean, -- still flying from a hit
 	canWalk: (x: number, z: number) -> boolean, -- is there ground that way?
 	obstacle: (x: number, z: number) -> boolean, -- is something low in the way?
+	-- The direction to take when walking straight at the goal won't work; nothing when it will.
+	route: ((goal: Vec) -> (number?, number?))?,
 	random: () -> number,
 }
 
@@ -92,6 +94,20 @@ local function finish(input: Input, x: number, z: number, out: Output): Output
 	return out
 end
 
+-- Heads for a goal in direction (x, z), or round whatever is in the way. A routed step has already been
+-- checked to be safe, and probing further ahead would only mistake the corner it turns for an edge.
+local function travel(input: Input, goal: Vec, x: number, z: number, out: Output): Output
+	if input.route then
+		local rx, rz = input.route(goal)
+		if rx and rz then
+			out.move = { X = rx, Y = 0, Z = rz }
+			out.jump = (rx ~= 0 or rz ~= 0) and input.obstacle(rx, rz)
+			return out
+		end
+	end
+	return finish(input, x, z, out)
+end
+
 function Brain.think(memory: Memory, input: Input): Output
 	local tuning = Config.Bots
 	local level = (tuning.Levels :: { [string]: typeof(tuning.Levels.normal) })[input.level]
@@ -115,7 +131,7 @@ function Brain.think(memory: Memory, input: Input): Output
 	if not target then
 		if fromHome > 2 then
 			out.face = { X = homeX, Y = 0, Z = homeZ }
-			return finish(input, homeX, homeZ, out)
+			return travel(input, input.home :: Vec, homeX, homeZ, out)
 		end
 		return out
 	end
@@ -135,10 +151,10 @@ function Brain.think(memory: Memory, input: Input): Output
 	end
 
 	if input.role == "defender" and fromHome > tuning.Leash then
-		return finish(input, homeX, homeZ, out)
+		return travel(input, input.home :: Vec, homeX, homeZ, out)
 	end
-	if distance > tuning.FarRange then
-		return finish(input, x, z, out)
+	if distance > tuning.FarRange or target.hidden then
+		return travel(input, target.position, x, z, out)
 	end
 	if input.now >= memory.strafeUntil then
 		memory.strafeSign = if input.random() < 0.5 then -1 else 1

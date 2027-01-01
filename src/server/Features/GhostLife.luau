@@ -45,13 +45,22 @@ local function clamp(position: Vector3): Vector3
 	)
 end
 
+-- Studs up of the lowest ground on the map: anyone below it has fallen off.
+local function lowestFloor(): number
+	local lowest = math.huge
+	for _, box in Map.Boxes do
+		lowest = math.min(lowest, (box.max.y + 0.5) * Config.CellSize)
+	end
+	return lowest
+end
+
 -- Just above where they died, or over the middle if they fell off the islands.
 local function spawnPoint(player: Player): Vector3
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
 		local position = root.Position
-		if position.Y > 0 and (clamp(position) - position).Magnitude < 0.01 then
+		if position.Y > lowestFloor() and (clamp(position) - position).Magnitude < 0.01 then
 			return clamp(position + Vector3.new(0, 4, 0))
 		end
 	end

@@ -118,11 +118,6 @@ out = Brain.think(guard, guardInput(v(0, 3, 28), { { id = 1, position = v(0, 3, 
 check(out.move.Z < -0.99, "leashed to home")
 
 -- The lifecycle -----------------------------------------------------------------------
-local ground = true
-H.methods.Raycast = function(_, _, direction)
-	-- Only the downward ground probes can hit anything.
-	return if ground and direction.Y < -5 then {} else nil
-end
 H.methods.Move = function(self, direction)
 	self.MoveDirection = direction
 end
@@ -202,14 +197,17 @@ check(Targets.find(id) == nil, "died in the void")
 step(Config.Bots.RespawnSeconds + 0.3)
 check(Targets.find(id).root.Position.Y > 0, "came back on land")
 
--- No ground means no walking.
-ground = false
-root.Position = Targets.find(id).root.Position + Vector3.new(0, 0, 30)
+-- Nothing to step onto means no walking.
+bot = Targets.find(id)
+local landed = bot.root.Position
+bot.root.Position, bot.root.AssemblyLinearVelocity = Vector3.new(0, 4.5, 54), Vector3.zero
+root.Position = Vector3.new(30, 4.5, 54)
 step(3.5)
-check(Targets.find(id).humanoid.MoveDirection.Magnitude == 0, "stays put at an edge")
-ground = true
+check(bot.humanoid.MoveDirection.Magnitude == 0, "stays put at an edge")
+bot.root.Position = landed
+root.Position = landed + Vector3.new(0, 0, -12)
 step(0.5)
-check(Targets.find(id).humanoid.MoveDirection.Magnitude > 0, "chases over ground")
+check(bot.humanoid.MoveDirection.Magnitude > 0, "chases over ground")
 
 Bots.remove(id)
 Bots.remove(id)
