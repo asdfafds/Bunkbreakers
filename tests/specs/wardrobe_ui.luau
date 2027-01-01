@@ -85,6 +85,12 @@ for _, size in screens do
 		end
 		local private = layout.rects.private
 		if private then
+			check(
+				HudLayout.isSmall(width, height)
+					or private.x + private.w <= width - 180
+					or private.y >= math.min(height, 420),
+				where .. ": private server under the player list"
+			)
 			for name, other_ in layout.rects do
 				check(
 					name == "private" or not HudLayout.overlaps(private, other_),
