@@ -232,8 +232,8 @@ test("combat damage and reach", function()
 	near(Combat.damage(45, 2, 5), 45 * 1.2 * 0.45)
 	assert(Combat.damage(45, 2, 1) < 100, "nothing should kill in one hit")
 	near(Combat.damage(22, 0, 3, 0.15), 22 * 0.7, "hammer gets no bonus against silver")
-	near(Combat.damage(22, 0, 4, 0.15), 22 * 1.15 * 0.57, "hammer bonus against diamond")
-	near(Combat.damage(22, 0, 5, 0.15), 22 * 1.15 * 0.45, "hammer bonus against red diamond")
+	near(Combat.damage(22, 0, 4, 0.5), 22 * 1.5 * 0.57, "hammer bonus against diamond")
+	near(Combat.damage(22, 0, 5, 0.5), 22 * 1.5 * 0.45, "hammer bonus against red diamond")
 	local me = { X = 0, Y = 0, Z = 0 }
 	local forward = { X = 0, Y = 0, Z = 1 }
 	assert(Combat.reachTo(me, forward, { X = 0, Y = 0, Z = 10 }))

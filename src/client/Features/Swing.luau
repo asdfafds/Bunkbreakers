@@ -1,6 +1,6 @@
 --!strict
 -- Arm swings and hit feedback. Nothing here changes gameplay: your own swing plays at once, and the
--- server's "swing" and "hit" effects show everyone else's.
+-- server's "swing" and "hit" effects show those of other players and bots.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,6 +17,14 @@ local FLASH_SECONDS = 0.2
 
 local Swing = {}
 local swings: { [Model]: number } = {} -- character to start time
+
+-- What is turned to swing. For a player it is the shoulder's own resting place, never its Transform: the
+-- Animator writes Transform after us and would undo the swing. A practice bot has no shoulder joint, so
+-- the welds of its arm and sword turn about the point where the shoulder would be.
+type Turned = { mount: any, property: string, rest: CFrame, pivot: CFrame? }
+type Arm = { joint: Instance?, turned: { Turned } }
+local arms: { [Model]: Arm } = {}
+local BOT_SHOULDER = CFrame.new(1.45, 0.8, 0)
 
 local function shoulder(character: Model): Instance?
 	local arm = character:FindFirstChild("RightUpperArm")
@@ -47,28 +55,110 @@ local function sound(id: string, speed: number, volume: number, parent: Instance
 	task.delay(1.5, played.Destroy, played)
 end
 
+local function playerArm(joint: Instance): Arm?
+	local mount: any, property = joint, "C0"
+	if not joint:IsA("Motor6D") then
+		mount, property = (joint :: any).Attachment0, "CFrame"
+	end
+	if not mount then
+		return nil
+	end
+	return { joint = joint, turned = { { mount = mount, property = property, rest = mount[property] } } }
+end
+
+local function botArm(bot: Model): Arm?
+	local turned: { Turned } = {}
+	for _, part in bot:GetChildren() do
+		local weld = part:FindFirstChildOfClass("Weld")
+		if weld and (part.Name == "Sword" or (part.Name == "Arm" and weld.C0.X > 0)) then
+			table.insert(turned, { mount = weld, property = "C0", rest = weld.C0, pivot = BOT_SHOULDER })
+		end
+	end
+	return if #turned > 0 then { joint = nil, turned = turned } else nil
+end
+
+local function lower(character: Model)
+	local arm = arms[character]
+	if arm then
+		arms[character] = nil
+		for _, piece in arm.turned do
+			piece.mount[piece.property] = piece.rest
+		end
+	end
+	swings[character] = nil
+end
+
 function Swing.play(character: Model)
 	local root = character:FindFirstChild("HumanoidRootPart")
-	if not (root and shoulder(character)) then
+	if not root then
 		return
+	end
+	local joint = shoulder(character)
+	local arm = arms[character]
+	if not arm or arm.joint ~= joint then
+		-- Kept from the first swing, so that one begun during another doesn't take a raised arm for rest.
+		arm = if joint then playerArm(joint) else botArm(character)
+		if not arm then
+			return
+		end
+		arms[character] = arm
 	end
 	swings[character] = os.clock()
 	sound("rbxasset://sounds/action_jump.mp3", 1.8, 0.35, root)
 end
 
--- Runs after the Animator has posed the joints, so this wins while a swing lasts.
 local function pose()
 	for character, started in swings do
 		local t = os.clock() - started
+		local arm = arms[character]
 		local joint = shoulder(character)
-		if not joint or t >= KEYS[#KEYS][1] then
-			swings[character] = nil
-			if joint then
-				(joint :: any).Transform = CFrame.identity
-			end
-		else
-			(joint :: any).Transform = CFrame.Angles(math.rad(angleAt(t)), 0, 0)
+		if not (arm and character.Parent and joint == arm.joint) or t >= KEYS[#KEYS][1] then
+			lower(character)
+			continue
 		end
+		local turn = CFrame.Angles(math.rad(angleAt(t)), 0, 0)
+		-- Undoing what the Animator has turned keeps the swing the same while walking or jumping.
+		local walking = if joint then (joint :: any).Transform.Rotation:Inverse() else CFrame.identity
+		for _, piece in arm.turned do
+			local pivot = piece.pivot
+			piece.mount[piece.property] = if pivot
+				then pivot * turn * pivot:Inverse() * piece.rest
+				else piece.rest * turn * walking
+		end
+	end
+end
+
+-- First person hides your whole body, so the arm and what it holds are shown while they swing. This has to
+-- run after the camera scripts, which do the hiding.
+local revealed: { BasePart } = {}
+local SWINGING = { "RightUpperArm", "RightLowerArm", "RightHand", "HeldItem" }
+
+local function reveal()
+	local character = Players.LocalPlayer.Character
+	local head = character and character:FindFirstChild("Head")
+	local inside = head ~= nil and (head :: BasePart).LocalTransparencyModifier > 0.9
+	if character and inside and swings[character] then
+		table.clear(revealed)
+		for _, name in SWINGING do
+			local found = character:FindFirstChild(name)
+			if not found then
+				continue
+			end
+			for _, part in if found:IsA("Model") then found:GetChildren() else { found } do
+				if part:IsA("BasePart") then
+					part.LocalTransparencyModifier = 0
+					table.insert(revealed, part)
+				end
+			end
+		end
+	elseif #revealed > 0 then
+		-- The camera scripts don't hide again what they think is still hidden.
+		if inside then
+			for _, part in revealed do
+				part.LocalTransparencyModifier = 1
+			end
+		end
+		table.clear(revealed)
 	end
 end
 
@@ -145,8 +235,12 @@ function Swing.start()
 	hurt.ZIndex = 0
 	hurt.Parent = Interface.screen
 
-	Effects.on("swing", function(data: { userId: number })
-		local other = Players:GetPlayerByUserId(data.userId)
+	Effects.on("swing", function(data: { userId: number?, bot: Model? })
+		if data.bot then
+			Swing.play(data.bot)
+			return
+		end
+		local other = data.userId and Players:GetPlayerByUserId(data.userId)
 		if other and other ~= player and other.Character then
 			Swing.play(other.Character)
 		end
@@ -169,6 +263,7 @@ function Swing.start()
 	end)
 
 	RunService.PreSimulation:Connect(pose)
+	RunService:BindToRenderStep("SwingReveal", Enum.RenderPriority.Last.Value, reveal)
 end
 
 return Swing

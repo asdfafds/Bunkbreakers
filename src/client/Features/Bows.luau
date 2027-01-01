@@ -27,7 +27,8 @@ type Flight = {
 	stuck: boolean,
 }
 
-local readyAt: { [string]: number } = {}
+-- One reload for all the bows, as on the server.
+local readyAt, reload = 0, 0
 local emptyNoticeAt = 0
 local flights: { [number]: Flight } = {}
 local stepper: RBXScriptConnection? = nil
@@ -36,15 +37,13 @@ local bar: Frame, fill: Frame
 
 -- Shows the reload of the bow in hand, if it is still reloading.
 local function showReload()
-	local slot = State.selected
-	local left = (readyAt[slot] or 0) - os.clock()
-	bar.Visible = left > 0
-	if left > 0 then
-		local total = (Config.Bows :: any)[slot].Cooldown + SLACK
-		fill.Size = UDim2.fromScale(math.clamp(1 - left / total, 0, 1), 1)
+	local left = readyAt - os.clock()
+	bar.Visible = left > 0 and (Config.Bows :: any)[State.selected] ~= nil
+	if bar.Visible then
+		fill.Size = UDim2.fromScale(math.clamp(1 - left / reload, 0, 1), 1)
 		TweenService:Create(fill, TweenInfo.new(left, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(1, 1) }):Play()
 		task.delay(left, function()
-			if os.clock() >= (readyAt[State.selected] or 0) then
+			if os.clock() >= readyAt then
 				bar.Visible = false
 			end
 		end)
@@ -53,7 +52,7 @@ end
 
 local function shoot(bowId: string, root: BasePart, screen: Vector2?)
 	local now = os.clock()
-	if now < (readyAt[bowId] or 0) then
+	if now < readyAt then
 		return
 	end
 	if State.inventory.items.arrows < 1 then
@@ -73,7 +72,8 @@ local function shoot(bowId: string, root: BasePart, screen: Vector2?)
 	-- the sword back in hand); messages arrive in order, so this one can't be late.
 	Net.Equip:FireServer(bowId)
 	Net.Shoot:FireServer(bowId, Controls.aimFrom(origin, screen))
-	readyAt[bowId] = now + (Config.Bows :: any)[bowId].Cooldown + SLACK
+	reload = (Config.Bows :: any)[bowId].Cooldown + SLACK
+	readyAt = now + reload
 	showReload()
 end
 

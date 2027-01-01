@@ -352,6 +352,10 @@ local function step(seconds)
 		end
 	end
 end
+-- Moves the clock by an exact amount, for timing finer than step's tenth of a second. Nothing else runs.
+local function advance(seconds)
+	now += seconds
+end
 local function join(id)
 	local player = newInstance("Player", `P{id}`)
 	player.UserId, player.DisplayName = id, `P{id}`
@@ -420,6 +424,7 @@ return {
 	sent = sent, -- every message sent to clients: { name, to?, args }
 	warnings = warnings, -- a feature that fails to start or errors in a listener shows up here
 	step = step,
+	advance = advance,
 	join = join,
 	leave = leave,
 	send = send,

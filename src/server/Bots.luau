@@ -7,6 +7,7 @@ local BotBrain = require(Shared.Rules.BotBrain)
 local Combat = require(Shared.Rules.Combat)
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
+local Net = require(Shared.Net)
 local Walk = require(Shared.Rules.Walk)
 local ActiveMap = require(Shared.Maps.Active)
 local Map = ActiveMap.Map
@@ -28,7 +29,6 @@ type Body = {
 	humanoid: Humanoid,
 	root: BasePart,
 	face: AlignOrientation,
-	sword: Weld,
 	health: Frame,
 }
 
@@ -57,7 +57,6 @@ local folder: Folder? = nil
 
 local SKIN = Color3.fromHex("E8C39E")
 local SWORD_REST = CFrame.new(1.5, -0.2, -0.3) * CFrame.Angles(math.rad(-35), 0, 0)
-local SWORD_SWUNG = CFrame.new(1.5, -0.2, -0.6) * CFrame.Angles(math.rad(-110), 0, 0)
 
 local function weldPart(root: BasePart, name: string, size: Vector3, offset: CFrame, color: Color3): Weld
 	local part = Instance.new("Part")
@@ -224,7 +223,7 @@ local function build(bot: Bot): Body
 	model.Parent = folder
 	root.AssemblyLinearVelocity = Vector3.zero
 
-	return { model = model, humanoid = humanoid, root = root, face = face, sword = sword, health = health }
+	return { model = model, humanoid = humanoid, root = root, face = face, health = health }
 end
 
 local function appear(bot: Bot)
@@ -342,7 +341,7 @@ end
 
 local function swing(bot: Bot, body: Body, params: RaycastParams, target: Targets.Target, hits: boolean)
 	bot.protectedUntil = 0 -- attacking gives up spawn protection
-	body.sword.C0 = SWORD_SWUNG
+	Net.Effect:FireAllClients("swing", { bot = body.model }) -- drawn by client/Features/Swing
 	local from, to = body.root.Position, target.root.Position
 	local offset = to - from
 	local aim = Vector3.new(offset.X, 0, offset.Z)
@@ -442,7 +441,6 @@ local function think(bot: Bot, body: Body, all: { Targets.Target }, params: Rayc
 	local velocity = body.root.AssemblyLinearVelocity
 	-- Moving much faster than it can walk means something threw it, whatever that was.
 	local thrown = Vector3.new(velocity.X, 0, velocity.Z).Magnitude > body.humanoid.WalkSpeed * 1.6
-	body.sword.C0 = SWORD_REST
 	-- Mid-air it remembers the floor it left.
 	if math.abs(velocity.Y) < 1 then
 		local cell = standingCell(position)

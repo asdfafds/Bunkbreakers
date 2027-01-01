@@ -143,6 +143,73 @@ send(a, "Shoot", "crossbow", AHEAD)
 send(a, "Shoot", "redBow", AHEAD)
 check(arrows(a) == held and Projectiles.count() == 0, "only the bow in hand")
 
+-- One reload for all the bows: changing bow never beats the wait of the bow just shot
+for first, a1 in Config.Bows do
+	for second in Config.Bows do
+		reset()
+		hold(first)
+		send(a, "Shoot", first, AHEAD)
+		local had = arrows(a)
+		hold(second)
+		H.advance(a1.Cooldown - Config.Arrow.EarlyAllowance - 0.02)
+		send(a, "Shoot", second, AHEAD)
+		check(arrows(a) == had, `{second} right after {first} beat its reload`)
+		H.advance(0.04)
+		send(a, "Shoot", second, AHEAD)
+		check(arrows(a) == had - 1, `{second} after {first}'s reload`)
+	end
+end
+
+-- Uneven ping: a shot that arrives a little early is taken
+reset()
+hold("bow")
+send(a, "Shoot", "bow", AHEAD)
+local had = arrows(a)
+H.advance(Config.Bows.bow.Cooldown - 0.08)
+send(a, "Shoot", "bow", AHEAD)
+check(arrows(a) == had - 1, "a slightly early shot is honoured")
+
+-- ...but a spammer gains nothing by it. Every bow, asked for every frame over a minute, never gets ahead of
+-- one shot per reload by more than the allowance, which is a single head start and does not add up.
+inventory.items.arrows = 1000
+for bowId, bow in Config.Bows do
+	reset()
+	hold(bowId)
+	local shots, elapsed, frame = 0, 0, 1 / 60
+	while elapsed < 60 do
+		local before = arrows(a)
+		send(a, "Shoot", bowId, AHEAD)
+		if arrows(a) < before then
+			local earliest = shots * bow.Cooldown - Config.Arrow.EarlyAllowance
+			check(elapsed >= earliest - 1e-6, `{bowId} shot {shots + 1} at {elapsed}, due {shots * bow.Cooldown}`)
+			shots += 1
+		end
+		H.advance(frame)
+		elapsed += frame
+	end
+	local honest = math.floor(60 / bow.Cooldown) + 1
+	check(shots <= honest + 1 and shots >= honest - 1, `{bowId}: {shots} spammed shots, honest {honest}`)
+	print(`{bowId}: {shots} shots in 60 s of spam; one per reload would be {honest}`)
+end
+-- Alternating bows is no faster than the reloads of the bows shot
+reset()
+local order, shots, elapsed, waited = { "bow", "crossbow", "redBow" }, 0, 0, 0
+while elapsed < 30 do
+	local bowId = order[shots % 3 + 1]
+	hold(bowId)
+	local before = arrows(a)
+	send(a, "Shoot", bowId, AHEAD)
+	if arrows(a) < before then
+		check(elapsed >= waited - Config.Arrow.EarlyAllowance - 1e-6, "switching beat a reload")
+		waited += Config.Bows[bowId].Cooldown
+		shots += 1
+	end
+	H.advance(1 / 60)
+	elapsed += 1 / 60
+end
+check(shots > 20, "switching still shoots")
+inventory.items.arrows = 40
+
 -- Teammates, spawn protection and ghosts
 local function bot(id, team, position, isProtected)
 	local humanoid, root = H.newInstance("Humanoid"), H.newInstance("Part")
