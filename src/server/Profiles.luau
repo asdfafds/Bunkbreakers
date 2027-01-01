@@ -34,7 +34,9 @@ local function saves(): any
 		manager = Saves.new({
 			update = backend.update,
 			budget = backend.budget,
-			now = os.time,
+			now = function()
+				return os.time()
+			end,
 			clock = os.clock,
 			wait = function(seconds)
 				task.wait(seconds)

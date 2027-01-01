@@ -129,7 +129,7 @@ function Profile.load(raw: any): (Data?, string?)
 			data.stats[name] = count(value, data.stats[name] or 0, MAX_COUNT)
 		end
 	end
-	return data
+	return data, nil
 end
 
 return Profile
