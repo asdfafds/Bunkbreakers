@@ -313,7 +313,7 @@ local function habit(r: Ring, name: "steady" | "snap" | "lead" | "hidden"): numb
 		return 0
 	end
 	local weight = 0.5 + 0.5 * ramp(count, rule.min, rule.full)
-	return FairPlay.MAX[name] * weight * ramp(r.yes / count, rule.from, rule.to)
+	return (FairPlay.MAX :: any)[name] * weight * ramp(r.yes / count, rule.from, rule.to)
 end
 
 -- The current score and what it is made of.
