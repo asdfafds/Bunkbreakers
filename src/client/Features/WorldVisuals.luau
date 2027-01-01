@@ -1,7 +1,6 @@
 --!strict
--- Looks only: sky and lighting, wind over the vents, block debris and the bed burst. Everything is local,
+-- Looks only: wind over the vents, block debris and the bed burst. (Sky and light are in Atmosphere.) Everything is local,
 -- and debris and bursts come from fixed pools.
-local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -216,52 +215,9 @@ local function buildWind()
 	end
 end
 
-local function set(instance: Instance, properties: { [string]: any })
-	for name, value in properties do
-		(instance :: any)[name] = value
-	end
-end
-
-local function child(parent: Instance, className: string, properties: { [string]: any })
-	local instance = parent:FindFirstChildOfClass(className) or Instance.new(className)
-	set(instance, properties)
-	instance.Parent = parent
-end
-
--- A clear late afternoon high above the clouds.
-local function buildSky()
-	set(Lighting, {
-		ClockTime = 15.6,
-		GeographicLatitude = 30,
-		Brightness = 2.4,
-		Ambient = Color3.fromHex("5B6480"),
-		OutdoorAmbient = Color3.fromHex("8C93B0"),
-		ColorShift_Top = Color3.fromHex("FFE2B8"),
-		EnvironmentDiffuseScale = 0.4,
-		EnvironmentSpecularScale = 0.3,
-	})
-	child(Lighting, "Atmosphere", {
-		Density = 0.3,
-		Offset = 0.2,
-		Color = Color3.fromHex("BFD7F5"),
-		Decay = Color3.fromHex("F2B58A"),
-		Glare = 0.2,
-		Haze = 1.4,
-	})
-	child(
-		Lighting,
-		"ColorCorrectionEffect",
-		{ Saturation = 0.12, Contrast = 0.06, TintColor = Color3.fromHex("FFF7EC") }
-	)
-	child(Lighting, "BloomEffect", { Intensity = 0.35, Size = 18, Threshold = 1.6 })
-	child(Lighting, "SunRaysEffect", { Intensity = 0.05, Spread = 0.6 })
-	child(workspace.Terrain, "Clouds", { Cover = 0.55, Density = 0.65, Color = Color3.fromHex("FFF4E8") })
-end
-
 return {
 	start = function()
 		folder.Parent = workspace
-		buildSky()
 		buildWind()
 		ActiveMap.onChange(buildWind)
 		buildBursts()
