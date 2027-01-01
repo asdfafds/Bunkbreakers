@@ -1,9 +1,11 @@
 --!strict
 -- Looks only: sky and lighting, wind over the vents, block debris and the bed burst. Everything is local,
 -- and debris and bursts come from fixed pools.
+local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -11,6 +13,7 @@ local Grid = require(Shared.Grid)
 local ActiveMap = require(Shared.Maps.Active)
 local Map = ActiveMap.Map
 local Effects = require(script.Parent.Parent.Effects)
+local Interface = require(script.Parent.Parent.Interface)
 
 local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local MAX_DEBRIS = if phone then 36 else 80
@@ -154,9 +157,71 @@ local function buildBursts()
 	end
 end
 
+local function fade(instance: Instance, seconds: number, goal: { [string]: any })
+	local info = TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(instance, info, goal):Play()
+end
+
+-- A shockwave at the bed and a pillar of light that can be seen from the other islands.
+local function blaze(position: Vector3, color: Color3)
+	local wave = localPart(Vector3.one * 2)
+	wave.Shape = Enum.PartType.Ball
+	wave.Material = Enum.Material.Neon
+	wave.Color = color
+	wave.Transparency = 0.2
+	wave.Position = position
+	wave.Parent = folder
+	fade(wave, 0.6, { Size = Vector3.one * 30, Transparency = 1 })
+
+	local beam = localPart(Vector3.new(90, 2, 2))
+	beam.Shape = Enum.PartType.Cylinder
+	beam.Material = Enum.Material.Neon
+	beam.Color = color
+	beam.Transparency = 0.25
+	beam.CFrame = CFrame.new(position + Vector3.new(0, 45, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	beam.Parent = folder
+	fade(beam, 2.5, { Size = Vector3.new(90, 0.2, 0.2), Transparency = 1 })
+
+	task.delay(0.7, wave.Destroy, wave)
+	task.delay(2.6, beam.Destroy, beam)
+end
+
+local lossBanner: Frame? = nil
+
+-- Losing your own bed is the worst news in a match, so it takes over the screen for a moment.
+local function bedLost()
+	if lossBanner then
+		lossBanner:Destroy()
+	end
+	local red = Color3.fromHex("B91C1C")
+	local flash = Interface.make("Frame", {
+		Name = "BedLost",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = red,
+		BackgroundTransparency = if GuiService.ReducedMotionEnabled then 1 else 0.45,
+		BorderSizePixel = 0,
+		Interactable = false,
+		ZIndex = 4,
+	}, Interface.screen)
+	local words = Interface.text(flash, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.36),
+		Size = UDim2.new(0.9, 0, 0, 70),
+		Text = "YOUR BED IS GONE!\nNo more respawns",
+		TextScaled = true,
+		TextStrokeTransparency = 0,
+		ZIndex = 4,
+	})
+	Interface.make("UITextSizeConstraint", { MaxTextSize = 30 }, words)
+	lossBanner = flash
+	fade(flash, 1.2, { BackgroundTransparency = 1 })
+	task.delay(2.8, flash.Destroy, flash)
+end
+
 local function bedBurst(position: Vector3, teamId: string)
 	local color = colorOf("bed", teamId)
 	debris(position, color, Enum.Material.Neon, 18, 45)
+	blaze(position, color)
 	nextBurst = nextBurst % #bursts + 1
 	local burst = bursts[nextBurst]
 	burst.part.Position = position
@@ -268,6 +333,16 @@ return {
 		Effects.on("FxBlockBroken", function(data)
 			local color, material = colorOf(data.kind, data.team)
 			debris(data.position, color, material, 7, 26)
+		end)
+		Effects.on("FxBedHit", function(data)
+			-- Feathers and splinters.
+			debris(data.position, colorOf("bed", data.team), Enum.Material.Fabric, 5, 24)
+			debris(data.position, Color3.new(1, 1, 1), Enum.Material.Fabric, 4, 18)
+		end)
+		Effects.on("FxBedBroken", function(data)
+			if data.mine then
+				bedLost()
+			end
 		end)
 		Effects.on("FxBedBurst", function(data)
 			bedBurst(data.position, data.team)

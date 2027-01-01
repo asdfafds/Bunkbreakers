@@ -127,6 +127,32 @@ H.moveTo(second, onRed(5, 0))
 step(0.5)
 check(#alarms() == 2 and alarms()[1].args[1].side == "right", "alerts again after the cooldown")
 
+-- Back within the cooldown and staying: warned once, when the cooldown ends
+H.moveTo(second, middle)
+step(0.5)
+H.moveTo(second, onRed(5, 0))
+step(0.5)
+clearSent()
+step(Config.Alarm.Cooldown)
+check(#alarms() == 2, `warned when the cooldown ends, got {#alarms()}`)
+clearSent()
+step(Config.Alarm.Cooldown)
+check(#alarms() == 0, "and only once")
+
+-- No island takes in another team's home or the middle, on any map
+local Catalog = H.load(H.shared.Maps.Catalog)
+for _, map in Catalog do
+	for _, base in map.Bases do
+		local island = Island.new(map.Boxes, base.bed, map.Bounds, Config.Alarm.Margin, Config.Alarm.Headroom)
+		check(Island.contains(island, base.spawn), `{map.Id} {base.team}: own spawn is on the island`)
+		for _, other in map.Bases do
+			if other.team ~= base.team then
+				check(not Island.contains(island, other.spawn), `{map.Id}: {base.team} island reaches {other.team}`)
+			end
+		end
+	end
+end
+
 -- Teammates and bots
 H.moveTo(enemy, middle)
 H.moveTo(second, middle)

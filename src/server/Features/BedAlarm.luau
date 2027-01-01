@@ -21,7 +21,7 @@ local INTERVAL = 0.2 -- seconds between checks
 type Watch = {
 	team: string,
 	island: Island.Island,
-	inside: { [number]: boolean }, -- enemies who were on the island at the last check
+	alerted: { [number]: boolean }, -- enemies on the island who have already set it off this visit
 	alertedAt: { [number]: number },
 }
 
@@ -30,7 +30,7 @@ local elapsed = 0
 
 local function check(watch: Watch, targets: { Targets.Target })
 	local now = os.clock()
-	local inside: { [number]: boolean } = {}
+	local alerted: { [number]: boolean } = {}
 	local count = 0
 	local entered: Vector3? = nil
 	for _, target in targets do
@@ -41,15 +41,18 @@ local function check(watch: Watch, targets: { Targets.Target })
 		if not Island.contains(watch.island, Grid.toCellSpace(position)) then
 			continue
 		end
-		inside[target.id] = true
 		count += 1
+		-- Someone who comes back within the cooldown still sets it off if they are there when it ends.
 		local last = watch.alertedAt[target.id]
-		if not watch.inside[target.id] and (not last or now - last >= Config.Alarm.Cooldown) then
+		if watch.alerted[target.id] then
+			alerted[target.id] = true
+		elseif not last or now - last >= Config.Alarm.Cooldown then
+			alerted[target.id] = true
 			watch.alertedAt[target.id] = now
 			entered = entered or position
 		end
 	end
-	watch.inside = inside
+	watch.alerted = alerted
 
 	if not entered then
 		return
@@ -84,7 +87,7 @@ end
 
 local function reset()
 	for _, watch in watches do
-		table.clear(watch.inside)
+		table.clear(watch.alerted)
 		table.clear(watch.alertedAt)
 	end
 end
@@ -95,7 +98,7 @@ local function watchBases()
 		table.insert(watches, {
 			team = base.team,
 			island = Island.new(Map.Boxes, base.bed, Map.Bounds, Config.Alarm.Margin, Config.Alarm.Headroom),
-			inside = {} :: { [number]: boolean },
+			alerted = {} :: { [number]: boolean },
 			alertedAt = {} :: { [number]: number },
 		})
 	end
@@ -110,7 +113,7 @@ return {
 		Signals.WorldReset.on(reset)
 		Signals.PlayerRemoving.on(function(player: Player)
 			for _, watch in watches do
-				watch.inside[player.UserId] = nil
+				watch.alerted[player.UserId] = nil
 				watch.alertedAt[player.UserId] = nil
 			end
 		end)
