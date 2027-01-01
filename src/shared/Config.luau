@@ -50,6 +50,9 @@ return {
 		Reach = 21,
 		PlaceCooldown = 0.08,
 		BreakCooldown = 0.25,
+		-- How far from the server position a lagging player may really be, when judging whether they could
+		-- reach where they built. Studs, and seconds of their current speed.
+		LagSlack = { Side = 4.5, Up = 7.5, Down = 6, Seconds = 0.25 },
 	},
 
 	-- Level is the protection level shown in the shop. TNT cannot break level 5.

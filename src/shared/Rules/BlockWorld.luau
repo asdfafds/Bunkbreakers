@@ -22,7 +22,7 @@ local FACES: { Cell } = {
 }
 
 function BlockWorld.key(cell: Cell): string
-	-- "+ 0" turns -0 into 0, which would otherwise name a second, empty cell in the same place.
+	-- "+ 0" turns -0, which math.round gives just below zero, into 0: otherwise it would name another cell.
 	return `{cell.x + 0},{cell.y + 0},{cell.z + 0}`
 end
 
