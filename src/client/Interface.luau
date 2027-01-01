@@ -82,7 +82,7 @@ local function backed(label: TextLabel, centre: UDim2)
 	fit()
 end
 
-local screen = make("ScreenGui", { Name = "BedWarsPlus", ResetOnSpawn = false }, nil)
+local screen = make("ScreenGui", { Name = "Bunkbreakers", ResetOnSpawn = false }, nil)
 -- Features may add their own panels here, and reuse these helpers.
 Interface.screen, Interface.make, Interface.text, Interface.button = screen, make, text, button
 Interface.outline = TextOutline
@@ -206,7 +206,7 @@ TextOutline(respawnText, 2)
 
 -- A screen of its own with no insets, so its offsets are the same as the mouse position.
 local aimScreen = make("ScreenGui", {
-	Name = "BedWarsPlusAim",
+	Name = "BunkbreakersAim",
 	ResetOnSpawn = false,
 	ScreenInsets = Enum.ScreenInsets.None,
 }, nil)

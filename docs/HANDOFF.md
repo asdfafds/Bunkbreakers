@@ -1,7 +1,7 @@
 # Handoff
 
 Last updated 2027-01-01, second wave. The work listed under "New" is merged into `main`, and every merge passed all checks.
-The game's final name is **Bunkbreakers**; the files, folder and repository still have to be renamed (see Next).
+The game is now called **Bunkbreakers** in the project files. The folder on the owner's PC may still be `bedwars-plus` (see Next).
 
 ## New in this wave
 - Saved progress: stars, kits, last kit and stats. Only one server can write a save at a time, and a save that is damaged or fails
@@ -37,8 +37,8 @@ The game's final name is **Bunkbreakers**; the files, folder and repository stil
 6. While separate servers are on, lobby servers have no practice. They need a server size of at least 20.
 
 ## Next
-1. Play the merged game in Studio, then rebuild the place file.
-2. Rename to Bunkbreakers: project file, README, SETUP, screen names, place file, then the GitHub repository and the folder.
+1. Play the merged game in Studio.
+2. Rename the folder to `Bunkbreakers` once nothing has it open, then run `git worktree repair agent-work/*` in it.
 3. Fix the sword swing and the knockback.
 4. Cosmetics, earned with stars and never sold, and ranked (rating is already in the profile; no kits in ranked).
 5. Owner: try a phone, a gamepad and a match with friends; then publish privately to test saves and match servers.

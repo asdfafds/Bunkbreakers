@@ -32,7 +32,7 @@ local function find(name: string): GuiObject?
 end
 
 local function shopPanel(): GuiObject?
-	local layer = player.PlayerGui:FindFirstChild("BedWarsPlusShop")
+	local layer = player.PlayerGui:FindFirstChild("BunkbreakersShop")
 	return layer and layer:FindFirstChild("Shop") :: GuiObject?
 end
 
