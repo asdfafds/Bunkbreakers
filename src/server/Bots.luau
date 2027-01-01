@@ -67,7 +67,8 @@ local function weldPart(root: BasePart, name: string, size: Vector3, offset: CFr
 	part.Color = color
 	part.Material = Enum.Material.SmoothPlastic
 	part.CanCollide = false
-	part.CanQuery = false
+	-- The body can be pointed at, so a shot aimed at a bot's head goes to its head.
+	part.CanQuery = name ~= "Sword"
 	part.CanTouch = false
 	part.Massless = true
 	local weld = Instance.new("Weld")

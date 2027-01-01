@@ -15,6 +15,7 @@ local Lobby = require(Shared.Maps.Lobby)
 local Match = require(Shared.Rules.Match)
 local Net = require(Shared.Net)
 local Shop = require(Shared.Rules.Shop)
+local SpawnSpots = require(Shared.Rules.SpawnSpots)
 local Ghosts = require(script.Parent.Ghosts)
 local Roster = require(script.Parent.Roster)
 local Signals = require(script.Parent.Signals)
@@ -204,23 +205,31 @@ function Round.sendToLobby(player: Player)
 	spawnInLobby(player)
 end
 
--- Studs from the spawn for each teammate: the middle, then the corners of the clear 3x3 around it.
-local SPREAD = {
-	Vector3.zero,
-	Vector3.new(-3, 0, -3),
-	Vector3.new(3, 0, 3),
-	Vector3.new(3, 0, -3),
-	Vector3.new(-3, 0, 3),
-}
+-- Each player's number within their team, fixed for the match so that a teammate leaving moves nobody else.
+local seats: { [number]: number } = {}
 
-local function spawnSpread(player: Player, team: string): Vector3
-	local before = 0
+local function takeSeats()
+	table.clear(seats)
+	local counts: { [string]: number } = {}
 	for userId, member in match.members do
-		if member.team == team and userId < player.UserId then
-			before += 1
+		counts[member.team] = (counts[member.team] or 0) + 1
+		seats[userId] = counts[member.team]
+	end
+end
+
+-- Where this player stands in their base: their own safe place, worked out from what is built there right now.
+local function spawnSpread(player: Player, base: ActiveMap.Base): Vector3
+	local avoid: { Cell } = table.clone(Map.Vents)
+	local beds: { Cell } = {}
+	for _, other in Map.Bases do
+		table.insert(avoid, other.shop)
+		for _, cell in other.bed do
+			table.insert(beds, cell)
 		end
 	end
-	return SPREAD[before % #SPREAD + 1]
+	local seat = seats[player.UserId] or 1
+	local spots = SpawnSpots.find(base.spawn, math.max(seat, mode.TeamSize), World.at, avoid, beds)
+	return Grid.standing(spots[seat])
 end
 
 local function spawnInBase(player: Player, team: string)
@@ -231,7 +240,7 @@ local function spawnInBase(player: Player, team: string)
 	end
 	for _, base in Map.Bases do
 		if base.team == team then
-			spawnAt(player, Grid.standing(base.spawn) + spawnSpread(player, team), team)
+			spawnAt(player, spawnSpread(player, base), team)
 		end
 	end
 end
@@ -249,6 +258,7 @@ local function start()
 		ids[i], ids[j] = ids[j], ids[i]
 	end
 	match:begin(Match.assignTeams(ids, mode.TeamSize))
+	takeSeats()
 	World.reset(match.beds)
 	for _, team in Config.Teams do
 		upgrades[team.Id] = Shop.newUpgrades()
