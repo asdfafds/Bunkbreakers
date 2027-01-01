@@ -60,7 +60,12 @@ function HudLayout.overlaps(a: Rect, b: Rect): boolean
 end
 
 local function clear(candidate: Rect, taken: { Rect }, width: number, height: number): boolean
-	if candidate.x < 0 or candidate.y < 0 or candidate.x + candidate.w > width or candidate.y + candidate.h > height then
+	if
+		candidate.x < 0
+		or candidate.y < 0
+		or candidate.x + candidate.w > width
+		or candidate.y + candidate.h > height
+	then
 		return false
 	end
 	for _, other in taken do
@@ -106,6 +111,14 @@ function HudLayout.useButton(width: number, height: number): Rect
 		return rect(width - 92, height - 162, 64, 64)
 	end
 	return rect(width - 155, height - 308, 90, 90)
+end
+
+-- Roblox doesn't always say how big the chat window is. These are the far corners seen in Studio.
+function HudLayout.chatGuess(width: number, height: number): (number, number)
+	if isSmall(width, height) then
+		return math.floor(math.min(250, width * 0.35)), 60
+	end
+	return math.floor(math.min(400, width * 0.38)), 115
 end
 
 -- `count` includes the ability button. Touch screens keep clear of the thumbstick and jump button:
@@ -378,13 +391,14 @@ function HudLayout.play(screen: Screen, alarm: boolean?, bedColor: boolean?): La
 end
 
 -- Between matches: the kit picker, the vote card and the bed colour button, side by side.
-function HudLayout.lobbyScreen(screen: Screen): Layout
+-- `boxes` is for someone watching a match, who still sees the team boxes.
+function HudLayout.lobbyScreen(screen: Screen, boxes: boolean?): Layout
 	local width, height = screen.width, screen.height
 	local taken = HudLayout.reserved(screen)
 	local rects: { [string]: Rect } = {}
 	local top = HudLayout.top(width, screen.chatRight, screen.chatBottom, playerListEdge(screen))
 	-- Only the status line shows here; the team boxes are hidden.
-	rects.top = rect(top.left, top.top, top.width, 26)
+	rects.top = rect(top.left, top.top, top.width, if boxes then top.height else 26)
 	taken.top = rects.top
 
 	-- Kit 210x236, the card eight to its right, and the button below the kit or beside the card.
@@ -392,7 +406,7 @@ function HudLayout.lobbyScreen(screen: Screen): Layout
 	local spots = {}
 	local cards: { Lobby } = {}
 	local middle = math.max(34, (height - h - 6 - buttonH) / 2)
-	for _, y in { middle, 34, screen.chatBottom + 8, height - h - 4 } do
+	for _, y in { middle, 34, rects.top.y + rects.top.h + 4, screen.chatBottom + 8, height - h - 4 } do
 		for _, x in { 12, 112, 188, screen.chatRight + 8 } do
 			-- The card splits by the room to the right of wherever the kit picker starts.
 			local card = HudLayout.lobby(width - (x - 12), height, 0, 0)

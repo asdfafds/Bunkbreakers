@@ -33,10 +33,7 @@ local function judge(where: string, screen: any, rects: { [string]: any }, overl
 	for name, value in all do
 		table.insert(names, name)
 		check(
-			value.x >= 0
-				and value.y >= 0
-				and value.x + value.w <= screen.width
-				and value.y + value.h <= screen.height,
+			value.x >= 0 and value.y >= 0 and value.x + value.w <= screen.width and value.y + value.h <= screen.height,
 			`{where}: {name} leaves the screen`
 		)
 	end
@@ -53,8 +50,8 @@ local function judge(where: string, screen: any, rects: { [string]: any }, overl
 end
 
 for _, size in screens do
-	-- { 250, 60 } is what Interface assumes when Roblox doesn't say how big the chat is.
-	local chats = { { 0, 0 }, { if size.width < 700 then math.floor(size.width * 0.35) else 250, 60 } }
+	-- The second is what Interface assumes when Roblox doesn't say how big the chat is.
+	local chats = { { 0, 0 }, { HudLayout.chatGuess(size.width, size.height) } }
 	if not size.touch then
 		table.insert(chats, { 300, 200 })
 		table.insert(chats, { 420, 260 })
@@ -91,7 +88,10 @@ for _, size in screens do
 						local set = { [name] = value, bottom = rects.bottom, top = rects.top, use = rects.use }
 						judge(where, screen, set, reserved)
 					end
-					check(layout.practiceScale >= (if size.width < 500 then 0.5 else 0.65), `{where}: practice menu too small ({layout.practiceScale})`)
+					check(
+						layout.practiceScale >= (if size.width < 500 then 0.5 else 0.65),
+						`{where}: practice menu too small ({layout.practiceScale})`
+					)
 					check(layout.bar.size >= 44, `{where}: slots too small to tap`)
 					check(rects.notices.h >= 22, `{where}: no room for notices`)
 					if not size.touch then

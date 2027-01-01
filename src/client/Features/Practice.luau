@@ -5,7 +5,9 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HudLayout = require(Shared.Rules.HudLayout)
 local Net = require(Shared.Net)
 local Interface = require(script.Parent.Parent.Interface)
 
@@ -31,7 +33,11 @@ function Practice.start()
 	local make, button, text = Interface.make, Interface.button, Interface.text
 	local state: any = nil
 	local inPractice = false
-	local open = true
+	-- A phone has little room, so it starts folded away there.
+	local camera = workspace.CurrentCamera
+	local size = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local open = not (touch and HudLayout.isSmall(size.X, size.Y))
 	local runStarted: number? = nil
 
 	local root = make("Frame", {
