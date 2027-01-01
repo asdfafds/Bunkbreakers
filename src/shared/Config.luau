@@ -42,7 +42,8 @@ return {
 		MinAimDot = 0.35, -- how directly you must face the target
 		KnockbackForward = 35,
 		KnockbackUp = 22,
-		KnockbackHold = 0.12, -- seconds a hit's sideways push is held against the Humanoid's braking
+		KnockbackHold = 0.13, -- seconds a hit's sideways push is held against the Humanoid's braking
+		KnockbackRest = 0.8, -- a hit this soon after another is not held, so a combo can't launch
 		SpawnProtection = 3,
 		KillCreditSeconds = 10,
 	},

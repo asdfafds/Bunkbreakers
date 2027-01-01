@@ -48,6 +48,18 @@ check(speed(held()) == FLAT, "sideways only")
 step(Config.Combat.KnockbackHold + 0.1)
 check(not held(), "let go")
 
+-- A follow-up hit still pushes but isn't held; after a rest it is held again
+still()
+push()
+step(0.4)
+root.AssemblyLinearVelocity = Vector3.zero
+push()
+near(PUSH, "follow-up still pushes")
+check(not held(), "follow-up not held")
+step(Config.Combat.KnockbackRest + 0.1)
+push()
+check(held(), "held again after a rest")
+
 -- Two hits at once don't add to what is held, and a falling body keeps falling
 still(Vector3.new(0, -50, 0))
 push()

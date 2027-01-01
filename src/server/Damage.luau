@@ -51,7 +51,8 @@ function Damage.apply(hit: Hit): number?
 		-- On the ground, the Humanoid would cancel the push straight away.
 		target.humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 		target.root.AssemblyLinearVelocity += hit.knockback
-		Carry.nudge(target.root, hit.knockback, Config.Combat.KnockbackHold, "HitCarry")
+		local combat = Config.Combat
+		Carry.nudge(target.root, hit.knockback, combat.KnockbackHold, combat.KnockbackRest, "HitCarry")
 	end
 	target.humanoid:TakeDamage(damage)
 	if attacker and not own then
