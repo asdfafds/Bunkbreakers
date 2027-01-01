@@ -168,7 +168,9 @@ function KitPicker.start()
 	panel.Parent = Interface.screen
 	workspace:GetAttributeChangedSignal("Ranked"):Connect(Interface.refresh)
 	Interface.onLayout(function()
-		panel.Visible = Interface.inLobby() and workspace:GetAttribute("Ranked") ~= true
+		-- Not over the winners while they celebrate, just after a match.
+		local ended = State.match ~= nil and State.match.phase == "Ended"
+		panel.Visible = Interface.inLobby() and not ended and workspace:GetAttribute("Ranked") ~= true
 		if not panel.Visible then
 			confirming = nil
 		end
