@@ -23,7 +23,7 @@ local function placeOf(part: BasePart): Vector3?
 	local attachment = hand:FindFirstChild("RightGripAttachment")
 	local grip = CFrame.new(if attachment then (attachment :: Attachment).Position else Vector3.new(0, -0.15, 0))
 		* CFrame.Angles(math.rad(20), 0, 0)
-	return grip:PointToObjectSpace(weld.C0.Position)
+	return (grip:PointToObjectSpace(weld.C0.Position))
 end
 
 local function sparks(data: any): ParticleEmitter
