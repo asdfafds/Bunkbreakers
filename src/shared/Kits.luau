@@ -30,21 +30,21 @@ local Kits: { [string]: Kit } = {
 		Ability = "Catwalk",
 		Description = "Lay up to 5 of your clay as a walkway.",
 		Cooldown = 12,
-		Price = 60,
+		Price = 220,
 	},
 	stalwart = {
 		Name = "Stalwart",
 		Ability = "Brace",
 		Description = "Blunt the next hit. Hammers smash it.",
 		Cooldown = 15,
-		Price = 80,
+		Price = 280,
 	},
 	quartermaster = {
 		Name = "Quartermaster",
 		Ability = "Pennant",
 		Description = "Plant a flag that pays your team silver.",
 		Cooldown = 35,
-		Price = 100,
+		Price = 340,
 	},
 }
 

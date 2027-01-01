@@ -7,7 +7,7 @@ local World, Signals = H.load(H.server.World), H.load(H.server.Signals)
 local Damage, Targets = H.load(H.server.Damage), H.load(H.server.Targets)
 local Kits = H.load(H.shared.Kits)
 
-for id, price in { trestle = 60, stalwart = 80, quartermaster = 100 } do
+for id, price in { trestle = 220, stalwart = 280, quartermaster = 340 } do
 	check(Kits.ById[id].Price == price and table.find(Kits.Order, id), id)
 end
 
