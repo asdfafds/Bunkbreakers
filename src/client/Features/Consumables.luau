@@ -164,9 +164,9 @@ return {
 			Position = UDim2.new(0.5, 0, 1, -112),
 			Size = UDim2.fromOffset(160, 24),
 			TextColor3 = Color3.fromHex("7DD3FC"),
-			TextStrokeTransparency = 0.4,
 			Visible = false,
 		})
+		Interface.outline(timer)
 
 		Effects.on("Speed", showSpeed)
 		Effects.on("SpeedAura", showAura)

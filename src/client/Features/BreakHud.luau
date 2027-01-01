@@ -45,8 +45,8 @@ function BreakHud.start()
 		Name = "Label",
 		Size = UDim2.new(1, 0, 0, 22),
 		TextSize = 15,
-		TextStrokeTransparency = 0.3,
 	})
+	Interface.outline(label)
 	local bar = make("Frame", {
 		Name = "Bar",
 		AnchorPoint = Vector2.new(0.5, 0),
