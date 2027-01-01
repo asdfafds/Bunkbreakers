@@ -1,6 +1,7 @@
 --!strict
 -- A gamepad has no pointer: Y moves the selection into the panel on screen and out again, and this keeps it
--- somewhere sensible while panels come and go. The shop and the colour picker take it as soon as they open.
+-- somewhere sensible while panels come and go. The shop, the colour picker and the match summary take it as
+-- soon as they open.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -41,6 +42,7 @@ local function roots(menu: string): { GuiObject }
 		then { "KitPanel", "LobbyVotes", "BedColorButton", "Mute" }
 		elseif menu == "match" then { "Practice", "BedColorButton", "Mute" }
 		elseif menu == "colours" then { "BedColorPanel" }
+		elseif menu == "summary" then { "MatchSummary" }
 		else {}
 	local list: { GuiObject } = {}
 	local shop = if menu == "shop" then shopPanel() else nil
@@ -68,7 +70,10 @@ local function modal(): string?
 	if State.shopOpen and shown(shopPanel()) then
 		return "shop"
 	end
-	return if shown(find("BedColorPanel")) then "colours" else nil
+	if shown(find("BedColorPanel")) then
+		return "colours"
+	end
+	return if shown(find("MatchSummary")) then "summary" else nil
 end
 
 local function menuOf(object: Instance, showing: { [string]: boolean }, covering: string?): string
@@ -117,7 +122,7 @@ local function start()
 		Name = "PadHint",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 12, 1, -6),
-		Size = UDim2.fromOffset(240, 20),
+		Size = UDim2.fromOffset(280, 20),
 		TextSize = 13,
 		TextStrokeTransparency = 0.4,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -155,7 +160,7 @@ local function start()
 			hint.Text = if memory.open
 				then "A: choose   Y or B: back"
 				elseif showing.lobby then "Y: lobby menu"
-				else "Y: menu"
+				else "Y: menu   L1/R1: switch item"
 		end
 	end)
 
