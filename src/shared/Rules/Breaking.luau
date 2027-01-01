@@ -34,4 +34,22 @@ function Breaking.needs(kind: string): string?
 	return needed
 end
 
+-- How far along a ray (from o, unit or not, direction d) it enters the cube of half-width `half` around c.
+function Breaking.rayBox(o: { number }, d: { number }, c: { number }, half: number): number?
+	local near: number, far: number = 0, math.huge
+	for axis = 1, 3 do
+		local from: number, along: number = o[axis] - c[axis], d[axis]
+		if math.abs(along) < 1e-9 then
+			if math.abs(from) > half then
+				return nil
+			end
+		else
+			local a, b = (-half - from) / along, (half - from) / along
+			near = math.max(near, math.min(a, b))
+			far = math.min(far, math.max(a, b))
+		end
+	end
+	return if near <= far then near else nil
+end
+
 return Breaking

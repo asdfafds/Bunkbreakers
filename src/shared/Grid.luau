@@ -13,9 +13,10 @@ end
 
 function Grid.toCell(position: Vector3): Cell
 	return {
-		x = math.round(position.X / SIZE),
-		y = math.round(position.Y / SIZE),
-		z = math.round(position.Z / SIZE),
+		-- "+ 0" turns -0 into 0, so cells compare and print the same either way.
+		x = math.round(position.X / SIZE) + 0,
+		y = math.round(position.Y / SIZE) + 0,
+		z = math.round(position.Z / SIZE) + 0,
 	}
 end
 
