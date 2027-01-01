@@ -227,6 +227,16 @@ return {
 		PollSeconds = 3,
 	},
 
+	-- How the ranked rating moves (Rules/Rating).
+	Ranked = {
+		K = 32, -- the most a rating moves in one match
+		NewK = 64, -- the same while new, so that newcomers find their level quickly
+		NewMatches = 10, -- ranked matches before a player is no longer new
+		Scale = 400, -- this far ahead in rating means expecting to place higher ten times in eleven
+		MinSeconds = 60, -- a match over sooner than this never really started and changes nobody
+		MinPlayers = 2, -- as does one that fewer than this turned up for
+	},
+
 	Teams = {
 		{ Id = "Red", Color = "EF4444" },
 		{ Id = "Blue", Color = "3B82F6" },
