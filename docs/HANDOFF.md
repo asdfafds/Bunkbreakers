@@ -1,47 +1,47 @@
 # Handoff
 
-Last updated 2027-01-01. All work from the 22 agents is merged into `main`. All 38 test files, the style check, the type check
-and the build pass.
+Last updated 2027-01-01, second wave. The work listed under "New" is merged into `main`, and every merge passed all checks.
+The game's final name is **Bunkbreakers**; the files, folder and repository still have to be renamed (see Next).
 
-## New since 2026-12-29
-- Nine maps: Updraft, Neon City, Star Station, Frostpeak, Emberforge, Sunken Lagoon, Canopy Temple, Sweetspire, Buried Dunes.
-  Players vote in the lobby, and the server swaps the map there in about 0.1 s.
-- Light, sky and drifting particles for each map. Bots, practice, ghosts and orbs work on any map.
-- Fairer teams (5 players in quints play 3 against 2) and a separate, safe spawn spot for each teammate.
-- Only the weapon or bow in hand can hit. Blocks no longer go through walls. A quiet watcher scores suspicious play and never
-  punishes anyone (`ServerStorage.FairPlay`).
-- A layout that fits phones, with one on-screen button to hit, place, break, shoot or use.
-- TNT and fireball jumps carry you properly (16 studs, was 4).
+## New in this wave
+- Saved progress: stars, kits, last kit and stats. Only one server can write a save at a time, and a save that is damaged or fails
+  to load is never overwritten. Studio keeps progress in memory only. Works once the place is published; see `docs/SETUP.md`.
+- Stars for finishing real matches (about 26 for a typical one), a scrolling kit picker with prices, and a summary card.
+- Five kits to unlock: Lookout 100, Bramble 160, Trestle 220, Stalwart 280, Quartermaster 340.
+- Separate lobby and match servers, switched off (`Config.Servers.Enabled`). How to switch them on: `docs/SERVERS.md`.
+- Hammer does 50% extra against diamond armors. All bows share one reload. Practice bots swing their swords.
+- Short bursts of late requests are accepted, refused blocks cost the server less, and a team whose last player leaves is out.
+- Gamepad control of menus and shop tabs. What to try on real devices: `docs/DEVICE_CHECK.md`.
+- Readable text on bright skies, sea to the horizon at Sunken Lagoon, lobby hidden during matches, Red Diamond Armor costs 20.
 
 ## Seen working in real Studio
-- Two real players (2026-12-29): hits, kills, credit, silver, respawn, bed break, final kill, winner, reset.
-- All nine maps: solid ground at spawn, a bot that finds and fights you, 40 to 63 frames a second, no errors.
-- Voting and swapping maps before a match, and three practice matches in a row with nothing left over.
-- Bridging about 13 blocks forwards and backwards, towering, breaking blocks and a bed, with real keys and clicks.
-- Buying from all six shop tabs by click, and refusals. Giving red diamonds, with three test players.
-- TNT, fireball, apple, speed potion and pearl. Bed alarm, bed hit and break effects, the Sound button.
-- Ghost flight, ping, spook and soul orbs, with one real player.
-- All three bows: hits, damage, arrows used up, walls stop arrows, and only the bow in hand shoots.
+- Everything in the first wave: nine maps, voting, bridging, buying, explosives, potions, ghosts with one player, all three bows.
+- Unlocking and choosing a kit by mouse, the summary card, and a profile loading (with Studio's memory store).
+- Rampart, Mend, Signal Flare, Thorn Patch, Catwalk, Brace and Pennant, using the ability key.
+- Five bridges held at about 225 and 370 ms of lag.
+- The queue panel, with a pretend matchmaking service.
 
 ## Only tested outside Studio so far
-- Real touch on a phone and a real gamepad. Screen sizes were checked in Studio's simulator.
-- Ghosts as seen by a second real player; knockback between two real players.
-- Practice bridging run from start to finish. Bots on the new maps beyond a short fight.
-- Gust and Mender. Players leaving mid-match (covered by a stress test, not by real players).
+- Real data stores, teleporting and matchmaking. These need a published place.
+- Star payouts with two real players, and the last kit coming back after rejoining.
+- Players leaving mid-match, and ghosts as seen by a second player. The multi-client run started only 2 of 4 clients.
+- A real gamepad (moving, aiming, menus) and real touch. Gust's distance. New kit sounds.
+- All of this wave's work together in one Studio playtest.
 
 ## Known problems
-1. Bridging at 150 ms of lag: one of two test bridges fell. A fix is in, but has not been retried in Studio.
-2. Requests that arrive bunched together on a bad connection can be dropped by cooldowns (placing, breaking, shooting).
-3. Each bow has its own cooldown, so switching between bows shoots faster.
-4. Refusing a through-wall block costs the server up to about 10 ms; someone spamming it could slow the server a little.
+1. Your own sword swing does not show: `Swing.play` is never called on a tool click. Cause unknown.
+2. Melee knockback is weak (about 4 studs). The attempt in branch `agent/63-combat`, last commit, is broken; do not merge it.
+3. Someone who stands still all match still earns the 12 stars for finishing.
+4. Arrows, TNT and bots cannot damage Quartermaster's pennant.
 5. Subtle aim bots are not noticed.
-6. The Hammer never beats the cheaper Silver Sword.
-7. Melee knockback may be damped the way blasts were (`Damage.luau`); compare by feel.
+6. While separate servers are on, lobby servers have no practice. They need a server size of at least 20.
 
 ## Next
-1. Play each map with friends, and say which routes or spots feel wrong.
-2. Try a real phone, a gamepad and a laggy connection.
-3. Then saves and kit unlocks (ProfileStore), separate lobby and match servers, cosmetics, ranked, more kits, final name.
+1. Play the merged game in Studio, then rebuild the place file.
+2. Rename to Bunkbreakers: project file, README, SETUP, screen names, place file, then the GitHub repository and the folder.
+3. Fix the sword swing and the knockback.
+4. Cosmetics, earned with stars and never sold, and ranked (rating is already in the profile; no kits in ranked).
+5. Owner: try a phone, a gamepad and a match with friends; then publish privately to test saves and match servers.
 
 ## Good to know
 - To start on a map in Studio, give Workspace a text attribute `StudioMap` with its id (Updraft, Skyline, Orbit, Frostpeak,
