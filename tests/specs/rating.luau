@@ -146,7 +146,7 @@ end)
 
 -- A whole match: out in turn, and each result lands as its team goes out.
 local a, b, c, d = fresh(true)
-step(R.MinSeconds)
+step(R.MinSeconds + 1)
 knockOut(d, a)
 check(rating(d) == 1000 - R.K / 2, `last place at once, got {rating(d)}`)
 check(d:GetAttribute("RankBefore") == 1000 and d:GetAttribute("RankAfter") == rating(d), "attributes")
@@ -162,15 +162,22 @@ check(Profiles.get(a).ranked == R.NewMatches + 1, "counted once")
 
 -- Leaving while still in it is a loss, written before release.
 a, b, c, d = fresh(true)
-check(a:GetAttribute("RankAfter") == nil, "no stale result")
-step(R.MinSeconds)
+check(a:GetAttribute("RankBefore") == nil and a:GetAttribute("RankAfter") == nil, "no stale result")
+for _, player in { b, c } do
+	player:SetAttribute("RankBefore", 1)
+	player:SetAttribute("RankAfter", 2)
+end
+Signals.MatchStarted.fire(true)
+check(b:GetAttribute("RankBefore") == nil and c:GetAttribute("RankAfter") == nil, "cleared when nothing will count")
+Signals.MatchStarted.fire(false)
+step(R.MinSeconds + 1)
 H.leave(a)
 check(written[a] and written[a][1] == 1000 - R.K / 2 and written[a][2] == R.NewMatches + 1, "a leaver loses")
 check(a:GetAttribute("RankAfter") == 1000 - R.K / 2, "and was told")
 
 -- Time runs out with several standing: they finish level.
 a, b, c, d = fresh(true)
-step(R.MinSeconds)
+step(R.MinSeconds + 1)
 knockOut(d, a)
 step(Config.Match.HardEndAt - R.MinSeconds - 5)
 waitFor("Ended")
@@ -197,13 +204,13 @@ check(Profiles.get(d).ranked == R.NewMatches + 1, "once")
 
 -- Casual matches and practice never count.
 a, b, c, d = fresh(false)
-step(R.MinSeconds)
+step(R.MinSeconds + 1)
 knockOut(d, a)
 H.leave(c)
 check(rating(d) == 1000 and rating(a) == 1000 and written[c] == nil, "casual")
 fresh(true)
 Signals.MatchStarted.fire(true)
-step(R.MinSeconds)
+step(R.MinSeconds + 1)
 H.leave(players[1])
 check(written[players[1]] == nil, "practice")
 
@@ -214,7 +221,7 @@ for _, player in { a, b, c, d } do
 	Profiles.get(player).rating = 3
 end
 Signals.MatchStarted.fire(false)
-step(R.MinSeconds)
+step(R.MinSeconds + 1)
 knockOut(d, a)
 check(rating(d) == 0, "floor")
 
