@@ -23,6 +23,8 @@ type Flight = {
 	pull: Vector3,
 	started: number,
 	lifetime: number,
+	endsAt: number, -- seconds after `started` when it reaches what stopped it
+	stuck: boolean,
 }
 
 local readyAt: { [string]: number } = {}
@@ -67,6 +69,9 @@ local function shoot(bowId: string, root: BasePart, screen: Vector2?)
 		screen = camera.ViewportSize / 2
 	end
 	local origin = root.Position + Vector3.new(0, Config.Arrow.EyeHeight, 0)
+	-- The server only lets the bow in hand shoot. Said again here, in case it has lost track (a new match puts
+	-- the sword back in hand); messages arrive in order, so this one can't be late.
+	Net.Equip:FireServer(bowId)
 	Net.Shoot:FireServer(bowId, Controls.aimFrom(origin, screen))
 	readyAt[bowId] = now + (Config.Bows :: any)[bowId].Cooldown + SLACK
 	showReload()
@@ -185,11 +190,26 @@ local function place(flight: Flight, age: number)
 	flight.model:PivotTo(CFrame.lookAt(position, position + flight.velocity + flight.pull * age))
 end
 
+-- Takes an arrow out of flight. One that struck a surface stays there for a moment.
+local function finish(id: number, flight: Flight)
+	if flight.stuck then
+		local model = flight.model
+		flights[id] = nil
+		task.delay(STUCK_SECONDS, function()
+			model:Destroy()
+		end)
+	end
+	remove(id)
+end
+
 local function step()
 	local now = os.clock()
 	for id, flight in flights do
 		local age = now - flight.started
-		if age > flight.lifetime + 1 then
+		if age >= flight.endsAt then
+			place(flight, flight.endsAt)
+			finish(id, flight)
+		elseif age > flight.lifetime + 1 then
 			remove(id) -- the end message never came
 		else
 			place(flight, math.min(age, flight.lifetime))
@@ -211,6 +231,8 @@ local function launched(data: any, look: string)
 		pull = Vector3.new(0, -data.gravity, 0),
 		started = os.clock(),
 		lifetime = data.lifetime,
+		endsAt = math.huge,
+		stuck = false,
 	}
 	remove(data.id)
 	flights[data.id] = flight
@@ -219,20 +241,19 @@ local function launched(data: any, look: string)
 	stepper = stepper or RunService.RenderStepped:Connect(step)
 end
 
+-- A close hit is decided almost as soon as the arrow leaves, so it is still flown to where it stopped.
 local function ended(data: any)
 	local flight = flights[data.id]
 	if not flight then
 		return
 	end
-	if data.stuck then
-		local model = flight.model
-		model:PivotTo(model:GetPivot().Rotation + data.position)
-		flights[data.id] = nil -- it stays where it is for a moment
-		task.delay(STUCK_SECONDS, function()
-			model:Destroy()
-		end)
-	end
-	remove(data.id)
+	local speed = Vector3.new(flight.velocity.X, 0, flight.velocity.Z).Magnitude
+	local offset = data.position - flight.origin
+	local reached = if speed > 1
+		then Vector3.new(offset.X, 0, offset.Z).Magnitude / speed
+		else offset.Magnitude / flight.velocity.Magnitude
+	flight.endsAt = math.min(reached, flight.lifetime)
+	flight.stuck = data.stuck
 end
 
 return {
