@@ -62,6 +62,7 @@ for _, size in screens do
 			chatBottom = chat[2],
 			slots = 3,
 			queue = true,
+			private = true,
 		}
 		local where = `{width}x{height}, chat {chat[1]}`
 		local layout = HudLayout.lobbyScreen(screen)
@@ -81,6 +82,17 @@ for _, size in screens do
 			if name ~= "wardrobe" then
 				check(not HudLayout.overlaps(button, other_), `{where}: button over {name}`)
 			end
+		end
+		local private = layout.rects.private
+		if private then
+			for name, other_ in layout.rects do
+				check(
+					name == "private" or not HudLayout.overlaps(private, other_),
+					`{where}: private server over {name}`
+				)
+			end
+		else
+			check(HudLayout.isSmall(width, height), where .. ": no private server button on a big screen")
 		end
 		for name, other_ in HudLayout.reserved(screen) do
 			check(not HudLayout.overlaps(button, other_), `{where}: button over {name}`)

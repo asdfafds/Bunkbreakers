@@ -40,6 +40,7 @@ export type Screen = {
 	slots: number, -- hotbar cells, the ability included
 	practice: string?, -- "open" or "closed" while the practice menu shows
 	queue: boolean?, -- the matchmaking panel is showing
+	private: boolean?, -- players can make private servers, so the lobby offers it
 }
 
 -- Roblox's player list is about this wide on anything bigger than a phone.
@@ -485,6 +486,12 @@ function HudLayout.lobbyScreen(screen: Screen, boxes: boolean?): Layout
 	taken.wardrobe = rects.wardrobe
 	local y = rects.top.y + rects.top.h + 4
 	rects.notices = noticeArea(screen, y, width / 2, math.min(460, top.width), NOTICE_HEIGHTS, values(taken))
+	if screen.private then
+		-- Last, and left out where there is no room: the game's page on Roblox offers the same.
+		taken.notices = rects.notices
+		local spot = freeSpot(screen, 128, 40, values(taken))
+		rects.private = if clear(spot, values(taken), width, height) then spot else nil :: any
+	end
 	local bar = HudLayout.hotbar(1, width, height, screen.touch)
 	local window = HudLayout.wardrobe(screen)
 	return { top = top, bar = bar, practiceScale = 1, rects = rects, card = card, window = window }

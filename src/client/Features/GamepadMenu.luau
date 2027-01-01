@@ -44,7 +44,7 @@ end
 -- The parts of each menu, the most useful first.
 local function roots(menu: string): { GuiObject }
 	local names = if menu == "lobby"
-		then { "KitPanel", "LobbyVotes", "BedColorButton", "WardrobeButton", "Mute" }
+		then { "KitPanel", "LobbyVotes", "BedColorButton", "WardrobeButton", "PrivateServerButton", "Mute" }
 		elseif menu == "match" then { "Practice", "BedColorButton", "Mute" }
 		elseif menu == "colours" then { "BedColorPanel" }
 		elseif menu == "summary" then { "MatchSummary" }
