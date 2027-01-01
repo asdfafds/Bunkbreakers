@@ -42,6 +42,8 @@ return {
 		MinAimDot = 0.35, -- how directly you must face the target
 		KnockbackForward = 35,
 		KnockbackUp = 22,
+		KnockbackHold = 0.13, -- seconds a hit's sideways push is held against the Humanoid's braking
+		KnockbackRest = 0.8, -- a hit this soon after another is not held, so a combo can't launch
 		SpawnProtection = 3,
 		KillCreditSeconds = 10,
 	},
@@ -210,6 +212,11 @@ return {
 		MostStars = 45,
 		MinSeconds = 90, -- playing less than this pays nothing
 		FullSeconds = 360, -- playing less than this pays in proportion
+		-- The finish and win stars are for taking part: being active in FairShare of the stretches you were alive
+		-- in pays them in full, less pays in proportion.
+		Stretch = 30, -- seconds
+		FairShare = 0.5,
+		MoveStuds = 10, -- this far sideways from where you last counted; jumping and shuffling don't get there
 	},
 
 	ShopReach = 16,
@@ -225,6 +232,16 @@ return {
 		RatingWiden = 8, -- and how much further for every second waited
 		ArriveSeconds = 60, -- how long a match server waits for its players
 		PollSeconds = 3,
+	},
+
+	-- How the ranked rating moves (Rules/Rating).
+	Ranked = {
+		K = 32, -- the most a rating moves in one match
+		NewK = 64, -- the same while new, so that newcomers find their level quickly
+		NewMatches = 10, -- ranked matches before a player is no longer new
+		Scale = 400, -- this far ahead in rating means expecting to place higher ten times in eleven
+		MinSeconds = 60, -- a match over sooner than this never really started and changes nobody
+		MinPlayers = 2, -- as does one that fewer than this turned up for
 	},
 
 	Teams = {

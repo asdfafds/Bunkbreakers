@@ -344,6 +344,12 @@ function Saves.new(env: Env)
 		end
 	end
 
+	-- Whether the last try to write this player's save failed, so that changes are only held here for now.
+	function manager.struggling(userId: number): boolean
+		local s = sessions[userId]
+		return s ~= nil and s.failures > 0
+	end
+
 	function manager.touch(userId: number)
 		local s = sessions[userId]
 		if s then

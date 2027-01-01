@@ -542,6 +542,13 @@ do
 	Profiles.update(player, function(data)
 		data.stars += 3
 	end)
+	check(not Profiles.struggling(player), "nothing has gone wrong with it")
+	down = true
+	H.step(require("../../src/server/Saves").Refresh + 5)
+	check(Profiles.struggling(player), "the summary can say that it isn't stored yet")
+	down = false
+	H.step(60)
+	check(not Profiles.struggling(player), "and that it is again")
 	H.leave(player)
 	H.step(2)
 	check(values.Player_1.data.stars == 3 and values.Player_1.lock == nil, "saved on leaving")

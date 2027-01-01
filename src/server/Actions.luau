@@ -216,7 +216,7 @@ end
 local function onAbility(player: Player, rawAim: unknown)
 	local team, state, aim = Round.activeTeam(player), Roster.get(player), flatAim(rawAim)
 	local humanoid, root = Roster.body(player)
-	if not (team and state and aim and humanoid and root) then
+	if Round.ranked or not (team and state and aim and humanoid and root) then
 		return
 	end
 	if os.clock() < (state.cooldowns.ability or 0) then
@@ -279,6 +279,7 @@ local function onSelectKit(player: Player, kitId: unknown)
 	local state = Roster.get(player)
 	if
 		state
+		and not Round.ranked -- no kits, and the saved choice is left alone
 		and type(kitId) == "string"
 		and state.kit ~= kitId
 		and Rewards.owns(Profiles.get(player), kitId)

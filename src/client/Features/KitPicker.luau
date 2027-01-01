@@ -166,8 +166,9 @@ function KitPicker.start()
 	end
 
 	panel.Parent = Interface.screen
+	workspace:GetAttributeChangedSignal("Ranked"):Connect(Interface.refresh)
 	Interface.onLayout(function()
-		panel.Visible = Interface.inLobby()
+		panel.Visible = Interface.inLobby() and workspace:GetAttribute("Ranked") ~= true
 		if not panel.Visible then
 			confirming = nil
 		end

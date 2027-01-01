@@ -36,10 +36,15 @@ local function shopPanel(): GuiObject?
 	return layer and layer:FindFirstChild("Shop") :: GuiObject?
 end
 
+local function wardrobePanel(): GuiObject?
+	local layer = player.PlayerGui:FindFirstChild("BunkbreakersWardrobe")
+	return layer and layer:FindFirstChild("Wardrobe") :: GuiObject?
+end
+
 -- The parts of each menu, the most useful first.
 local function roots(menu: string): { GuiObject }
 	local names = if menu == "lobby"
-		then { "KitPanel", "LobbyVotes", "BedColorButton", "Mute" }
+		then { "KitPanel", "LobbyVotes", "BedColorButton", "WardrobeButton", "Mute" }
 		elseif menu == "match" then { "Practice", "BedColorButton", "Mute" }
 		elseif menu == "colours" then { "BedColorPanel" }
 		elseif menu == "summary" then { "MatchSummary" }
@@ -48,6 +53,10 @@ local function roots(menu: string): { GuiObject }
 	local shop = if menu == "shop" then shopPanel() else nil
 	if shop then
 		table.insert(list, shop)
+	end
+	local wardrobe = if menu == "wardrobe" then wardrobePanel() else nil
+	if wardrobe then
+		table.insert(list, wardrobe)
 	end
 	for _, name in names do
 		local part = find(name)
@@ -69,6 +78,9 @@ end
 local function modal(): string?
 	if State.shopOpen and shown(shopPanel()) then
 		return "shop"
+	end
+	if shown(wardrobePanel()) then
+		return "wardrobe"
 	end
 	if shown(find("BedColorPanel")) then
 		return "colours"

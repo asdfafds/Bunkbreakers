@@ -278,5 +278,113 @@ plant()
 H.leave(me)
 check(pennants() == 0, "leaver")
 
+-- Arrows, explosions and bots damage it too: enemies only, and not through walls.
+H.load(H.server.Features.Bows).start()
+H.load(H.server.Features.Explosives).start()
+local Bramble = H.load(H.server.Features.Bramble)
+Bramble.start()
+H.methods.Move = function() end
+local Bots = H.load(H.server.Bots)
+local function wall(there)
+	H.methods.Raycast = function()
+		return if there then { Position = V.new(-12, 4.5, 96), Normal = V.new(0, 0, 1) } else nil
+	end
+end
+step(Config.Match.RespawnSeconds + 1 + Config.Combat.SpawnProtection)
+park()
+reset()
+me = mate -- the first owner has left
+local archer, ally = foe, byTeam.Red[3] or mate -- with two a side the owner shoots at their own
+local function replant()
+	H.moveTo(me, V.new(-12, 4.5, 99))
+	Signals.MatchStarted.fire()
+	step(20) -- the ability cools down
+	use(me, "quartermaster")
+	H.moveTo(me, V.new(60, 4.5, 99))
+	check(pennants() == 1, "replanted")
+end
+local function shoot(player)
+	local state = Roster.get(player)
+	state.inventory.owned.bow = true
+	state.inventory.items.arrows = 5
+	state.equipped = "bow"
+	step(Config.Bows.bow.Cooldown + 0.05)
+	send(player, "Shoot", "bow", V.new(0, 0, 1))
+	step(0.05)
+	step(0.05)
+end
+replant()
+H.moveTo(ally, V.new(-12, 4.5, 93))
+for _ = 1, 3 do
+	shoot(ally)
+end
+check(pennants() == 1, "a teammate's arrows pass")
+H.moveTo(ally, V.new(40, 4.5, 60))
+H.moveTo(archer, V.new(-12, 4.5, 93))
+wall(true)
+for _ = 1, 3 do
+	shoot(archer)
+end
+check(pennants() == 1, "no arrows through a wall")
+wall(false)
+shoot(archer)
+shoot(archer)
+check(pennants() == 1, "two arrows")
+shoot(archer)
+check(pennants() == 0, "three arrows cut it down")
+local function bomb(player)
+	Roster.get(player).inventory.items.tnt = 1
+	step(Config.Items.tnt.Cooldown + 0.05)
+	H.moveTo(player, V.new(-12, 4.5, 93))
+	send(player, "UseItem", "tnt", V.new(0, 0, 1))
+	H.moveTo(player, V.new(40, 4.5, 60))
+end
+local function fuse()
+	step(Config.Items.tnt.FuseSeconds + 0.1)
+end
+replant()
+bomb(ally)
+fuse()
+check(pennants() == 1, "own team's TNT spares it")
+bomb(archer)
+wall(true)
+fuse()
+check(pennants() == 1, "no blast through a wall")
+wall(false)
+bomb(archer)
+fuse()
+check(pennants() == 0, "TNT destroys it")
+replant()
+H.moveTo(archer, V.new(-12, 4.5, 85))
+Roster.get(archer).inventory.items.fireball = 1
+send(archer, "UseItem", "fireball", V.new(0, 0, 1))
+for _ = 1, 20 do
+	step(0.05)
+end
+check(pennants() == 0, "a fireball destroys it")
+-- Thorns: only an enemy's explosion reaches them.
+local function thorns()
+	local folder = H.workspace:FindFirstChild("Brambles")
+	return if folder then #folder:GetChildren() else 0
+end
+local Hittables = H.load(H.server.Hittables)
+H.moveTo(me, V.new(-12, 4.5, 99))
+check(Bramble.use(me, me.Character.HumanoidRootPart, "Red", ahead), "thorns laid")
+local at = me.Character.HumanoidRootPart.Position
+check(Hittables.touching(at, at - V.new(0, 3, 0), 2, "Blue") == nil, "arrows pass over thorns")
+Hittables.blast(at, 20, "Red")
+check(thorns() == 1, "own blast")
+Hittables.blast(at, 20, "Blue")
+check(thorns() == 0, "enemy blast clears thorns")
+-- A practice bot with nobody in reach cuts it down.
+replant()
+park()
+Bots.spawn({ team = "Blue", position = V.new(-12, 4.5, 95), level = "normal", role = "defender" })
+for _ = 1, 20 do
+	step(0.5)
+end
+check(pennants() == 0, "a bot cuts it down")
+Bots.clear()
+
 check(#H.warnings == 0, table.concat(H.warnings, "\n"))
 process.exit(0)

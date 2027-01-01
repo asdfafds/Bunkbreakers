@@ -97,6 +97,22 @@ function Queue.seat(groups: { Group }, teamSize: number, teamCount: number): Sea
 	return fallback
 end
 
+-- Ranked is only fair with teams the same size.
+local function level(seating: Seating): boolean
+	local sizes: { [number]: number } = {}
+	for _, team in seating.teamOf do
+		sizes[team] = (sizes[team] or 0) + 1
+	end
+	local first: number? = nil
+	for _, size in sizes do
+		if first and size ~= first then
+			return false
+		end
+		first = size
+	end
+	return true
+end
+
 -- A player listed twice (say, by a lobby server that crashed) only counts in their newest group.
 local function newest(groups: { Group }): { Group }
 	local order = table.clone(groups)
@@ -202,7 +218,7 @@ local function matchAround(anchor: Group, pool: { Group }, now: number, settings
 			local seating = Queue.seat(chosen, mode.TeamSize, settings.teams)
 			if seating then
 				total += #group.players
-				if seating.balanced then
+				if seating.balanced and (not ranked or level(seating)) then
 					best, bestCount = table.clone(chosen), total
 				end
 			else
