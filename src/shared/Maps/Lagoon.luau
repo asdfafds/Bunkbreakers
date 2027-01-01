@@ -471,7 +471,7 @@ local function faraway(turns: number)
 	-- Glints on the water
 	for n, spot in { c(7, 0, 23), c(34, 0, 34), c(-5, 0, 52), c(40, 0, 2) } do
 		local glint = c(3 + n % 3, 0.04, 0.18)
-		local turned = { transparency = 0.35, yaw = (n % 2) * 14 - 7 }
+		local turned: Build.Extra = { transparency = 0.35, yaw = (n % 2) * 14 - 7 }
 		add(turns, c(spot.x, SURFACE + 0.12, spot.z), glint, FOAM, "SmoothPlastic", turned)
 	end
 end
