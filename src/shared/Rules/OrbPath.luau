@@ -71,7 +71,7 @@ function OrbPath.at(path: Path, age: number): (number, number, number)
 end
 
 -- Whether an orb on this path stays out of the solid ground, so it is never hidden inside a building or a hill.
-function OrbPath.clear(path: Path, boxes: { { min: Cell, max: Cell } }, cellSize: number): boolean
+function OrbPath.clear(path: Path, boxes: { any }, cellSize: number): boolean
 	local function outside(at: number, reach: number, low: number, high: number): boolean
 		return at + reach < (low - 0.5) * cellSize or at - reach > (high + 0.5) * cellSize
 	end

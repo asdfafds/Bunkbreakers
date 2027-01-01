@@ -92,7 +92,7 @@ function Island.ground(boxes: { any }, cell: Point): { Box }
 	for i = #floor + 1, #all do
 		local box = all[i]
 		local low = { x = math.max(box.min.x, minX), y = box.min.y, z = math.max(box.min.z, minZ) }
-		local high = { x = math.min(box.max.x, maxX), y = box.max.y, z = math.min(box.max.z, maxZ) }
+		local high = { x = math.min(box.max.x, maxX :: number), y = box.max.y, z = math.min(box.max.z, maxZ :: number) }
 		if low.x <= high.x and low.z <= high.z then
 			table.insert(result, { min = low, max = high })
 		end
