@@ -8,7 +8,7 @@ To continue, open Claude Code in this folder and say: **"Read PICK_UP_HERE.md an
 ## What is left
 1. Rename this folder (below).
 2. Owner: play a match with friends, and try a phone and a gamepad (`docs/DEVICE_CHECK.md`).
-3. Publish privately, then test saves, the boards, match servers and ranked for real (`docs/SETUP.md`, `docs/SERVERS.md`).
+3. The game is published privately. Test saves, the boards, match servers and ranked there (`docs/SETUP.md`, `docs/SERVERS.md`).
 4. Stop sending enemy positions to players who shouldn't have them (known problem 1 in the handoff).
 
 ## On the owner's PC

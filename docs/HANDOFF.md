@@ -2,6 +2,10 @@
 
 Last updated 2027-01-01, third wave. Everything listed here is merged into `main`, and every merge passed all checks.
 
+**Published privately on Roblox on 2027-01-01** from `d468c41`, for the owner and invited testers only. Not yet played there.
+To update it, run `rojo build default.project.json -o Bunkbreakers.rbxl`, open that file, then use **File > Publish As** and overwrite
+Bunkbreakers.
+
 ## New in this wave
 - **Your own sword swing shows.** Under Server Authority a joint only moves when it is posed inside `RunService:BindToSimulation`.
 - **Knockback:** a sword hit moves a bot about 7 studs and a player about 5 (`src/server/Carry.luau`, `Config.Combat`).
@@ -20,7 +24,7 @@ Last updated 2027-01-01, third wave. Everything listed here is merged into `main
 - Gust carries you about 20 studs. Brace, the pennant, thorns cleared by a swing, and the lobby practice corner.
 
 ## Only tested outside Studio so far
-- Real data stores (saves and boards), teleporting and matchmaking. These need a published place.
+- Real data stores (saves and boards), teleporting and matchmaking. Try these in the published game.
 - A rating change, star payout or final-kill effect from a real match between two players.
 - Another real player's swing, trail and title. Players leaving mid-match, and ghosts as seen by a second player.
 - A real gamepad and real touch. A complete timed bridging run.
@@ -34,7 +38,7 @@ Last updated 2027-01-01, third wave. Everything listed here is merged into `main
 
 ## Next
 1. Rename the folder to `Bunkbreakers` once nothing has it open, then run `git worktree repair agent-work/*` in it.
-2. Owner: try a phone, a gamepad and a match with friends; then publish privately to test saves, boards and match servers.
+2. Owner: try a phone, a gamepad and a match with friends; in the published game, which also tests saves and the boards.
 3. Send hit and ghost positions only to players who should see them.
 4. When setting up Roblox's erasure requests, include the `TopRating` and `TopWins` stores (key: the user id).
 
