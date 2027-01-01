@@ -12,9 +12,11 @@ local Kits = require(Shared.Kits)
 local ActiveMap = require(Shared.Maps.Active)
 local Map = ActiveMap.Map
 local Net = require(Shared.Net)
+local Rewards = require(Shared.Rules.Rewards)
 local Shop = require(Shared.Rules.Shop)
 local Abilities = require(script.Parent.Abilities)
 local Damage = require(script.Parent.Damage)
+local Profiles = require(script.Parent.Profiles)
 local Roster = require(script.Parent.Roster)
 local Round = require(script.Parent.Round)
 local Signals = require(script.Parent.Signals)
@@ -252,9 +254,22 @@ end
 
 local function onSelectKit(player: Player, kitId: unknown)
 	local state = Roster.get(player)
-	if state and type(kitId) == "string" and Kits.ById[kitId] and state.kit ~= kitId and Round.canChangeKit(player) then
+	if
+		state
+		and type(kitId) == "string"
+		and state.kit ~= kitId
+		and Rewards.owns(Profiles.get(player), kitId)
+		and Round.canChangeKit(player)
+	then
 		state.kit = kitId
 		announceSoon(player, state, "kit", function()
+			Profiles.update(player, function(data)
+				if data.kit == state.kit then
+					return false
+				end
+				data.kit = state.kit
+				return nil
+			end)
 			Roster.sendInventory(player)
 		end)
 	end

@@ -5,16 +5,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
-<<<<<<< HEAD
 local Brace = require(script.Parent.Kits.Brace)
 local Catwalk = require(script.Parent.Kits.Catwalk)
 local Pennant = require(script.Parent.Kits.Pennant)
-=======
 local Net = require(Shared.Net)
 local Bramble = require(script.Parent.Features.Bramble)
 local Gust = require(script.Parent.Features.Gust)
 local Lookout = require(script.Parent.Features.Lookout)
->>>>>>> agent/60-kits-a
 local Roster = require(script.Parent.Roster)
 local Targets = require(script.Parent.Targets)
 local World = require(script.Parent.World)

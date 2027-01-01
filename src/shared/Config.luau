@@ -196,6 +196,22 @@ return {
 		Max = 16,
 	},
 
+	-- Stars for finishing real matches (never practice, and nothing if you leave). Kit prices are in Kits.
+	Rewards = {
+		Finish = 12,
+		Win = 10,
+		Kill = 2,
+		Final = 3, -- on top of the kill
+		Bed = 6,
+		KillsPerVictim = 2, -- more kills of the same player are worth nothing
+		MostKills = 8, -- per match, as are the next three
+		MostFinals = 4,
+		MostBeds = 2,
+		MostStars = 45,
+		MinSeconds = 90, -- playing less than this pays nothing
+		FullSeconds = 360, -- playing less than this pays in proportion
+	},
+
 	ShopReach = 16,
 	VentSpeed = 112,
 	VentCooldown = 1,

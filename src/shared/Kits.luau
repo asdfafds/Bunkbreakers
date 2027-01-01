@@ -25,7 +25,6 @@ local Kits: { [string]: Kit } = {
 		Cooldown = 20,
 		Price = 0,
 	},
-<<<<<<< HEAD
 	trestle = {
 		Name = "Trestle",
 		Ability = "Catwalk",
@@ -46,7 +45,7 @@ local Kits: { [string]: Kit } = {
 		Description = "Plant a flag that pays your team silver.",
 		Cooldown = 35,
 		Price = 340,
-=======
+	},
 	lookout = {
 		Name = "Lookout",
 		Ability = "Signal Flare",
@@ -60,16 +59,11 @@ local Kits: { [string]: Kit } = {
 		Description = "Lay thorns that slow enemies. Two at most.",
 		Cooldown = 12,
 		Price = 160,
->>>>>>> agent/60-kits-a
 	},
 }
 
 return {
 	ById = Kits,
-<<<<<<< HEAD
-	Order = { "bulwark", "gust", "mender", "trestle", "stalwart", "quartermaster" },
-=======
-	Order = { "bulwark", "gust", "mender", "lookout", "bramble" },
->>>>>>> agent/60-kits-a
+	Order = { "bulwark", "gust", "mender", "lookout", "bramble", "trestle", "stalwart", "quartermaster" },
 	Default = "bulwark",
 }
