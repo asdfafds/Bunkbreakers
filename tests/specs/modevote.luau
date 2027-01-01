@@ -134,7 +134,7 @@ for _, mode in Config.Modes do
 		for _, size in sizes do
 			smallest, largest, occupied = math.min(smallest, size), math.max(largest, size), occupied + 1
 		end
-		check(occupied == math.min(count, 4), `{label}: {occupied} teams`)
+		check(occupied == math.min(seated, math.max(2, math.ceil(seated / mode.TeamSize))), `{label}: {occupied} teams`)
 		check(largest - smallest <= 1 and largest <= mode.TeamSize, `{label}: uneven {smallest}-{largest}`)
 
 		-- Someone joining now only watches.
