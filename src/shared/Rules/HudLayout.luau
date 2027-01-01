@@ -456,18 +456,18 @@ function HudLayout.lobbyScreen(screen: Screen, boxes: boolean?): Layout
 		-- The rank card sits against the panel if it can: above, below, or beside it.
 		local q = rects.queue
 		for _, size in { { q.w, 48 }, { 152, 48 }, { 112, 48 }, { 92, 48 } } do
-			local w, h = size[1], size[2]
+			local w, tall = size[1], size[2]
 			local right = q.x + q.w - w
 			rects.rank = first({
-				rect(q.x, q.y - h - 6, w, h),
-				rect(right, q.y - h - 6, w, h),
-				rect(q.x, q.y + q.h + 6, w, h),
-				rect(right, q.y + q.h + 6, w, h),
-				rect(q.x - w - 6, q.y, w, h),
-				rect(q.x + q.w + 6, q.y, w, h),
+				rect(q.x, q.y - tall - 6, w, tall),
+				rect(right, q.y - tall - 6, w, tall),
+				rect(q.x, q.y + q.h + 6, w, tall),
+				rect(right, q.y + q.h + 6, w, tall),
+				rect(q.x - w - 6, q.y, w, tall),
+				rect(q.x + q.w + 6, q.y, w, tall),
 			}, values(taken), width, height)
 			if not clear(rects.rank, values(taken), width, height) then
-				rects.rank = freeSpot(screen, w, h, values(taken))
+				rects.rank = freeSpot(screen, w, tall, values(taken))
 			end
 			if clear(rects.rank, values(taken), width, height) then
 				break
