@@ -59,8 +59,17 @@ end
 
 local function spawn(slot: number)
 	nextId += 1
+	-- A few tries at a path that stays out of walls and hills; on a crowded map the last one has to do.
 	local seed = math.random(1, OrbPath.MaxSeed)
-	orbs[slot] = { id = nextId, seed = seed, start = workspace:GetServerTimeNow(), path = OrbPath.new(region, seed) }
+	local path = OrbPath.new(region, seed)
+	for _ = 1, 20 do
+		if OrbPath.clear(path, Map.Boxes, Config.CellSize) then
+			break
+		end
+		seed = math.random(1, OrbPath.MaxSeed)
+		path = OrbPath.new(region, seed)
+	end
+	orbs[slot] = { id = nextId, seed = seed, start = workspace:GetServerTimeNow(), path = path }
 	respawnAt[slot] = nil
 end
 

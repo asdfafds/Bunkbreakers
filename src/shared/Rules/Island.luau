@@ -26,28 +26,82 @@ local function touches(a: Box, b: Box): boolean
 		and b.min.z <= a.max.z + 1
 end
 
--- The island is every map box under the bed, plus everything connected to those.
-function Island.new(boxes: { any }, bedCells: { Point }, bounds: Box, margin: number, headroom: number): Island
-	local found: { [number]: boolean } = {}
-	local queue: { Box } = {}
-	for i, box: Box in boxes do
-		for _, cell in bedCells do
-			if not found[i] and holds(box, cell) then
-				found[i] = true
-				table.insert(queue, box)
-			end
-		end
-	end
+-- Touching along a side or overlapping, on the ground plane. Meeting only at a corner doesn't count: nobody
+-- can walk through one.
+local function beside(a: Box, b: Box): boolean
+	local x = math.min(a.max.x, b.max.x) - math.max(a.min.x, b.min.x)
+	local z = math.min(a.max.z, b.max.z) - math.max(a.min.z, b.min.z)
+	return (x >= -1 and z >= 0) or (x >= 0 and z >= -1)
+end
+
+local function isFloor(box: Box): boolean
+	return box.min.y <= 0 and box.max.y >= 0
+end
+
+local function flood(queue: { Box }, taken: { [Box]: boolean }, boxes: { any }, joins: (Box, Box) -> boolean)
 	local next = 1
 	while next <= #queue do
-		for i, box: Box in boxes do
-			if not found[i] and touches(queue[next], box) then
-				found[i] = true
+		for _, box: Box in boxes do
+			if not taken[box] and joins(queue[next], box) then
+				taken[box] = true
 				table.insert(queue, box)
 			end
 		end
 		next += 1
 	end
+end
+
+-- The map boxes making up the stretch of ground that holds this column: everything joined on the floor layer,
+-- plus whatever stands on or hangs under it. Higher walkways that reach other islands are cut off at its edge.
+-- A column with nothing on the floor layer gives the platform (and what touches it) floating there.
+function Island.ground(boxes: { any }, cell: Point): { Box }
+	local taken: { [Box]: boolean } = {}
+	local floor: { Box } = {}
+	for _, box: Box in boxes do
+		if isFloor(box) and holds(box, cell) then
+			taken[box] = true
+			table.insert(floor, box)
+		end
+	end
+	if #floor == 0 then
+		for _, box: Box in boxes do
+			if holds(box, cell) and box.max.y < cell.y then
+				taken[box] = true
+				table.insert(floor, box)
+			end
+		end
+		flood(floor, taken, boxes, function(a, b)
+			return not isFloor(b) and touches(a, b)
+		end)
+		return floor
+	end
+	flood(floor, taken, boxes, function(a, b)
+		return isFloor(b) and beside(a, b)
+	end)
+
+	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+	for _, box in floor do
+		minX, maxX = math.min(minX, box.min.x), math.max(maxX, box.max.x)
+		minZ, maxZ = math.min(minZ, box.min.z), math.max(maxZ, box.max.z)
+	end
+	local all = table.clone(floor)
+	flood(all, taken, boxes, function(a, b)
+		return not isFloor(b) and touches(a, b)
+	end)
+	local result = floor
+	for i = #floor + 1, #all do
+		local box = all[i]
+		local low = { x = math.max(box.min.x, minX), y = box.min.y, z = math.max(box.min.z, minZ) }
+		local high = { x = math.min(box.max.x, maxX :: number), y = box.max.y, z = math.min(box.max.z, maxZ :: number) }
+		if low.x <= high.x and low.z <= high.z then
+			table.insert(result, { min = low, max = high })
+		end
+	end
+	return result
+end
+
+function Island.new(boxes: { any }, bedCells: { Point }, bounds: Box, margin: number, headroom: number): Island
+	local queue = Island.ground(boxes, bedCells[1])
 
 	local areas: { Box } = {}
 	for _, box in queue do

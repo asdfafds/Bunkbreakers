@@ -6,6 +6,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BotBrain = require(Shared.Rules.BotBrain)
 local Combat = require(Shared.Rules.Combat)
 local Config = require(Shared.Config)
+local Grid = require(Shared.Grid)
+local Walk = require(Shared.Rules.Walk)
 local ActiveMap = require(Shared.Maps.Active)
 local Map = ActiveMap.Map
 local Damage = require(script.Parent.Damage)
@@ -38,7 +40,15 @@ type Bot = {
 	protectedUntil: number,
 	staggerUntil: number,
 	diedAt: number?,
+	floor: number, -- the cell height it last stood at
+	path: { Walk.Cell }?, -- the way round, while walking straight won't do
+	pathAt: number,
 }
+
+local SIZE = Config.CellSize
+local REPLAN = 1 -- seconds a way round is kept before it is worked out again
+local SEARCH = 1200 -- cells looked at per search, at most
+local WIDTH = 0.3 -- cells either side of its line that must be clear
 
 local Bots = {}
 local bots: { [number]: Bot } = {}
@@ -101,6 +111,48 @@ local function nameTag(root: BasePart, text: string, color: Color3): Frame
 	return fill
 end
 
+-- Solid cells as of this think, so searches don't ask the world about the same cell over and over.
+local known: { [number]: boolean } = {}
+local function solid(x: number, y: number, z: number): boolean
+	local key = (x + 256) + (z + 256) * 512 + (y + 256) * 262144
+	local result = known[key]
+	if result == nil then
+		result = World.at({ x = x, y = y, z = z }) ~= nil
+		-- The shop counter is a part of its own, not a block.
+		for _, base in Map.Bases do
+			local shop = base.shop
+			result = result or (x == shop.x and z == shop.z and (y == shop.y or y == shop.y + 1))
+		end
+		known[key] = result
+	end
+	return result
+end
+
+-- The cell a character whose root is here is standing in.
+local function standingCell(position: Vector3): Walk.Cell
+	return {
+		x = math.floor(position.X / SIZE + 0.5),
+		-- A resting root is 1.5 studs above the middle of its cell, and one just put down is 3 above.
+		y = math.floor((position.Y - 3) / SIZE + 0.8),
+		z = math.floor(position.Z / SIZE + 0.5),
+	}
+end
+
+-- Where to put a bot that wants to be here: the same place, unless that is inside something or over nothing.
+local function safeSpot(position: Vector3): Vector3
+	table.clear(known)
+	local cell = standingCell(position)
+	if not solid(cell.x, cell.y, cell.z) and not solid(cell.x, cell.y + 1, cell.z) then
+		for down = 1, 4 do
+			if solid(cell.x, cell.y - down, cell.z) then
+				return position
+			end
+		end
+	end
+	local near = Walk.nearest(solid, cell, 4)
+	return if near then Grid.standing(near) else position
+end
+
 local function nameOf(bot: Bot): string
 	return `{bot.spec.level} bot {-bot.id}`
 end
@@ -150,6 +202,9 @@ local function build(bot: Bot): Body
 	humanoid.Health = 100
 	humanoid.WalkSpeed = (Config.Bots.Levels :: any)[bot.spec.level].WalkSpeed
 	humanoid.AutoRotate = false
+	-- Hops as high as usual where gravity is lighter, instead of sailing past what it meant to climb.
+	humanoid.UseJumpPower = true
+	humanoid.JumpPower = 50 * math.sqrt(Map.Gravity or 1)
 	humanoid.Parent = model
 
 	local attachment = Instance.new("Attachment")
@@ -162,7 +217,10 @@ local function build(bot: Bot): Body
 	face.Parent = root
 
 	local health = nameTag(root, nameOf(bot), color)
-	model:PivotTo(CFrame.new(bot.spec.position))
+	local position = safeSpot(bot.spec.position)
+	bot.floor = standingCell(position).y
+	bot.path = nil
+	model:PivotTo(CFrame.new(position))
 	model.Parent = folder
 	root.AssemblyLinearVelocity = Vector3.zero
 
@@ -231,6 +289,9 @@ function Bots.spawn(spec: Spec): number
 		protectedUntil = 0,
 		staggerUntil = 0,
 		diedAt = nil,
+		floor = 0,
+		path = nil,
+		pathAt = 0,
 	}
 	bots[id] = bot
 	appear(bot)
@@ -298,20 +359,83 @@ local function swing(bot: Bot, body: Body, params: RaycastParams, target: Target
 	})
 end
 
+-- A flat unit direction from one position to another.
+local function towards(from: Vector3, x: number, z: number): (number, number)
+	local dx, dz = x - from.X, z - from.Z
+	local length = math.sqrt(dx * dx + dz * dz)
+	if length < 0.2 then
+		return 0, 0
+	end
+	return dx / length, dz / length
+end
+
+-- Nothing when the bot can walk straight at the goal. Otherwise the way to step to get round, and nothing
+-- again if there is no way at all.
+local function route(bot: Bot, position: Vector3, goal: BotBrain.Vec, now: number): (number?, number?)
+	local here = standingCell(position)
+	here.y = bot.floor
+	if not Walk.standable(solid, here.x, here.y, here.z) then
+		return nil, nil
+	end
+	local target = standingCell(Vector3.new(goal.X, goal.Y, goal.Z))
+	local from = { x = position.X / SIZE, y = here.y, z = position.Z / SIZE }
+	local arrives = Walk.line(solid, from, goal.X / SIZE, goal.Z / SIZE, WIDTH)
+	if arrives and math.abs(arrives - target.y) <= 1 then
+		bot.path = nil
+		return nil, nil
+	end
+
+	local path = bot.path
+	local at = 0 -- how far along the path the bot already is
+	if path then
+		for i, cell in path do
+			if cell.x == here.x and cell.z == here.z then
+				at = i
+			end
+		end
+	end
+	-- Kept for a while, and thrown out early once the bot has left it or reached its end.
+	local strayed = path ~= nil and at == 0 and math.abs(path[1].x - here.x) + math.abs(path[1].z - here.z) > 1
+	if not path or strayed or at == #path or now - bot.pathAt >= REPLAN then
+		path = Walk.path(solid, here, target, SEARCH)
+		bot.path, bot.pathAt, at = path, now, 0
+	end
+	if not path then
+		return nil, nil
+	end
+	-- Cut corners: make for the furthest of the next few cells that can be walked to directly.
+	for i = math.min(at + 6, #path), at + 1, -1 do
+		local cell = path[i]
+		if Walk.line(solid, from, cell.x, cell.z, WIDTH) == cell.y then
+			return towards(position, cell.x * SIZE, cell.z * SIZE)
+		end
+	end
+	-- Too close to a corner to leave it cleanly: back to the middle of this cell first.
+	local x, z = towards(position, here.x * SIZE, here.z * SIZE)
+	if x == 0 and z == 0 then
+		local cell = path[at + 1]
+		return towards(position, cell.x * SIZE, cell.z * SIZE)
+	end
+	return x, z
+end
+
 local function think(bot: Bot, body: Body, all: { Targets.Target }, params: RaycastParams, now: number)
 	local position = body.root.Position
 	local enemies: { BotBrain.Enemy } = {}
 	local byId: { [number]: Targets.Target } = {}
 	for _, target in all do
 		local at = target.root.Position
-		if
-			target.team ~= bot.spec.team
-			and not target.isProtected
-			and (at - position).Magnitude <= Config.Bots.Sight
-			and clearLine(params, position + Vector3.new(0, 1.5, 0), at + Vector3.new(0, 1.5, 0))
-		then
-			table.insert(enemies, { id = target.id, position = at })
-			byId[target.id] = target
+		local distance = (at - position).Magnitude
+		if target.team ~= bot.spec.team and not target.isProtected and distance <= Config.Bots.Sight then
+			local seen = clearLine(params, position + Vector3.new(0, 1.5, 0), at + Vector3.new(0, 1.5, 0))
+			-- A fighter hunts even what a wall hides from it, and a defender knows who is at its bed, so
+			-- neither just stands behind one.
+			local home = bot.spec.home
+			local atHome = home ~= nil and (at - home).Magnitude <= Config.Bots.GuardRange
+			if seen or bot.spec.role == "fighter" or atHome then
+				table.insert(enemies, { id = target.id, position = at, hidden = not seen })
+				byId[target.id] = target
+			end
 		end
 	end
 
@@ -319,6 +443,13 @@ local function think(bot: Bot, body: Body, all: { Targets.Target }, params: Rayc
 	-- Moving much faster than it can walk means something threw it, whatever that was.
 	local thrown = Vector3.new(velocity.X, 0, velocity.Z).Magnitude > body.humanoid.WalkSpeed * 1.6
 	body.sword.C0 = SWORD_REST
+	-- Mid-air it remembers the floor it left.
+	if math.abs(velocity.Y) < 1 then
+		local cell = standingCell(position)
+		if Walk.standable(solid, cell.x, cell.y, cell.z) then
+			bot.floor = cell.y
+		end
+	end
 
 	local out = BotBrain.think(bot.memory, {
 		now = now,
@@ -329,19 +460,28 @@ local function think(bot: Bot, body: Body, all: { Targets.Target }, params: Rayc
 		enemies = enemies,
 		staggered = thrown or now < bot.staggerUntil,
 		canWalk = function(x: number, z: number): boolean
-			local direction = Vector3.new(x, 0, z)
+			local here = standingCell(position)
 			for _, ahead in { 2, 3.5 } do
-				-- From just above the root, down to two blocks below the feet: a small step down is fine.
-				local from = position + direction * ahead + Vector3.new(0, 2, 0)
-				if not workspace:Raycast(from, Vector3.new(0, -(5 + Config.CellSize * 2), 0), params) then
-					return false
+				local cell = standingCell(position + Vector3.new(x, 0, z) * ahead)
+				if cell.x ~= here.x or cell.z ~= here.z then
+					-- A hop up or a short step down is fine; a wall or a drop is not.
+					local fits = false
+					for dy = -2, 1 do
+						fits = fits or Walk.standable(solid, cell.x, bot.floor + dy, cell.z)
+					end
+					if not fits then
+						return false
+					end
 				end
 			end
 			return true
 		end,
 		obstacle = function(x: number, z: number): boolean
-			local low = position - Vector3.new(0, 1.8, 0)
-			return workspace:Raycast(low, Vector3.new(x, 0, z) * 2.5, params) ~= nil
+			local ahead = standingCell(position + Vector3.new(x, 0, z) * 2.5)
+			return solid(ahead.x, bot.floor, ahead.z) and not solid(ahead.x, bot.floor + 1, ahead.z)
+		end,
+		route = function(goal: BotBrain.Vec): (number?, number?)
+			return route(bot, position, goal, now)
 		end,
 		random = function(): number
 			return math.random()
@@ -401,6 +541,7 @@ Signals.Step.on(function(dt: number)
 	end
 	elapsed = 0
 	local all, params, now = Targets.all(), worldParams(), os.clock()
+	table.clear(known)
 	for _, bot in table.clone(bots) do
 		-- A bot's own hit can end the match, which clears them all.
 		if bots[bot.id] == bot then
