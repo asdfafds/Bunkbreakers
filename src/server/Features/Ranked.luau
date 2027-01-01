@@ -1,7 +1,6 @@
 --!strict
 -- How a ranked match differs. Actions refuses kits while Round.ranked; this makes sure it is never a
 -- practice match (so no bots either), and lets a Studio tester play by ranked rules.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Round = require(script.Parent.Parent.Round)
 local Signals = require(script.Parent.Parent.Signals)
@@ -9,13 +8,19 @@ local Signals = require(script.Parent.Parent.Signals)
 local Ranked = {}
 
 function Ranked.start()
-	-- Set the attribute StudioRanked on Workspace to true. It takes effect outside a match, never halfway.
+	-- Set the attribute StudioRanked on Workspace to true. A real match is never changed halfway; a practice
+	-- match is ended, so that the next one is ranked.
 	Signals.Step.on(function()
-		if not RunService:IsStudio() or Round.phase() == "Playing" then
+		if not RunService:IsStudio() then
 			return
 		end
 		local wanted = workspace:GetAttribute("StudioRanked") == true
-		if wanted ~= Round.studioRanked then
+		if wanted == Round.studioRanked then
+			return
+		end
+		if Round.phase() == "Playing" then
+			Round.endPractice() -- does nothing to a real match
+		else
 			Round.studioRanked, Round.ranked = wanted, wanted
 			workspace:SetAttribute("Ranked", wanted)
 		end

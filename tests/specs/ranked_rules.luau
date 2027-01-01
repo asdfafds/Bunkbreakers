@@ -140,6 +140,21 @@ workspace:SetAttribute("StudioRanked", nil)
 step(1)
 check(Round.ranked == (Round.phase() == "Playing"), "never switches off halfway")
 
+-- Switched on during a practice match: that one ends and the next is ranked.
+step(Config.Match.EndedSeconds + 60)
+leave(a)
+leave(b)
+step(Config.Match.EndedSeconds + 1)
+a, b = join(1), join(2)
+Round.plan = function()
+	return { [a.UserId] = Config.Teams[1].Id }, "solos"
+end
+startMatch()
+check(Round.isPractice() and not Round.ranked, "a practice match")
+workspace:SetAttribute("StudioRanked", true)
+step(Config.Match.EndedSeconds + Config.Match.CountdownSeconds + 2)
+check(Round.ranked and Round.phase() == "Playing" and not Round.isPractice(), "practice makes way for ranked")
+
 for _, warning in H.warnings do
 	check(not warning:find("Signal listener") and not warning:find("Feature "), warning)
 end
