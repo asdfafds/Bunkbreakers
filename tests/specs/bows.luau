@@ -41,9 +41,18 @@ end
 reset()
 
 -- Rejected requests cost nothing
+local function hold(bowId)
+	H.Roster.get(a).equipped = bowId
+end
+hold("bow")
 send(a, "Shoot", "bow", AHEAD)
 check(arrows(a) == 40, "bow not owned")
 inventory.owned.bow = true
+hold("sword")
+send(a, "Shoot", "bow", AHEAD)
+check(arrows(a) == 40 and Projectiles.count() == 0, "a bow that isn't in hand can't shoot")
+send(a, "Equip", "bow")
+check(H.Roster.get(a).equipped == "bow", "equipping the bow")
 for _, bad in
 	{
 		Vector3.new(0 / 0, 0, 1),
@@ -95,6 +104,7 @@ for bowId, bow in Config.Bows do
 	inventory.owned[bowId] = true
 	for _, tier in { 1, 4 } do
 		reset()
+		hold(bowId)
 		H.Roster.get(b).inventory.armor = tier
 		local before = arrows(a)
 		send(a, "Shoot", bowId, AHEAD)
@@ -113,15 +123,25 @@ H.Roster.get(b).inventory.armor = 1
 -- Each bow has its own look, and the faster crossbow reload is honoured
 for bowId, look in { bow = "Arrow", crossbow = "Bolt", redBow = "RedArrow" } do
 	reset()
+	hold(bowId)
 	send(a, "Shoot", bowId, AHEAD)
 	check(H.sent[#H.sent].args[1] == look, `{bowId} look`)
 end
 reset()
+hold("crossbow")
 send(a, "Shoot", "crossbow", AHEAD)
 local before = arrows(a)
 step(1.3)
 send(a, "Shoot", "crossbow", AHEAD)
 check(arrows(a) == before - 1, "crossbow reloads in 1.25 s")
+
+-- Owning every bow doesn't let a client shoot the ones it isn't holding
+reset()
+hold("bow")
+local held = arrows(a)
+send(a, "Shoot", "crossbow", AHEAD)
+send(a, "Shoot", "redBow", AHEAD)
+check(arrows(a) == held and Projectiles.count() == 0, "only the bow in hand")
 
 -- Teammates, spawn protection and ghosts
 local function bot(id, team, position, isProtected)
@@ -143,6 +163,7 @@ local function bot(id, team, position, isProtected)
 	return humanoid
 end
 reset()
+hold("bow")
 local mate = bot(-1, H.Round.teamOf(a), Vector3.new(0, 61, 10), false)
 local shielded = bot(-2, "Nobody", Vector3.new(0, 61, 16), true)
 local ghostRoot = H.newInstance("Part")
@@ -202,6 +223,7 @@ Targets.removeBot(-3)
 
 -- Reset and leaving remove arrows in flight, and tell clients
 reset()
+hold("redBow")
 send(a, "Shoot", "redBow", AHEAD)
 check(Projectiles.count() == 1, "in flight")
 check(H.sent[#H.sent].args[1] == "RedArrow", "red arrow look")
@@ -215,6 +237,7 @@ end
 check(told, "clients told")
 step(1)
 check(health(b) == 100, "a cleared arrow hurts nobody")
+hold("bow")
 send(a, "Shoot", "bow", AHEAD)
 Signals.PlayerRemoving.fire(a)
 check(Projectiles.count() == 0, "cleared when the shooter leaves")
