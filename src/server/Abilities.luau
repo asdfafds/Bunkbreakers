@@ -4,6 +4,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Grid = require(Shared.Grid)
+local Brace = require(script.Parent.Kits.Brace)
+local Catwalk = require(script.Parent.Kits.Catwalk)
+local Pennant = require(script.Parent.Kits.Pennant)
 local Roster = require(script.Parent.Roster)
 local World = require(script.Parent.World)
 
@@ -64,5 +67,17 @@ return {
 			end
 		end
 		return healed
+	end,
+
+	trestle = function(ctx: Context): boolean
+		return Catwalk(ctx.player, ctx.root, ctx.aim, ctx.team)
+	end,
+
+	stalwart = function(ctx: Context): boolean
+		return Brace(ctx.player, ctx.humanoid)
+	end,
+
+	quartermaster = function(ctx: Context): boolean
+		return Pennant(ctx.player, ctx.root, ctx.team)
 	end,
 } :: { [string]: (Context) -> boolean }

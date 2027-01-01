@@ -128,6 +128,24 @@ local Book: { [string]: Entry } = {
 	Respawn = screen(6, 1, tune({ 1.5, 2.0 }, 0.08, 0.4, "hall")),
 
 	Ability = screen(5, 0.3, { layer(RUSTLE, 0.6, 1.9, 0.35, "air"), layer(WIND, 0.3, 2.4, 0.3, "air") }),
+	Catwalk = world(3, 0.2, 90, {
+		layer(STEPS, 0.7, 0.9, 0.2, "crunch"),
+		layer(THUD, 0.5, 1.4, 0.2, "deep", 0.08),
+		layer(TAP, 0.4, 0.9, 0.2, "hall", 0.16),
+	}),
+	BraceUp = world(3, 0.2, 80, { layer(TAP, 0.6, 0.7, 0.3, "hall"), layer(TAP, 0.4, 1.05, 0.4, "hall", 0.05) }),
+	BraceBlock = world(5, 0.1, 90, { layer(TAP, 0.9, 0.5, 0.35, "crunch"), layer(THUD, 0.6, 1.8, 0.2) }),
+	BraceBreak = world(5, 0.1, 90, { layer(BOOM, 0.3, 2.4, 0.4, "crunch"), layer(TAP, 0.7, 0.4, 0.5, "deep") }),
+	PennantUp = world(3, 0.3, 100, tune({ 1.0, 1.0, 1.5 }, 0.12, 0.5, "plain")),
+	PennantPay = world(1, 0.3, 40, { layer(TAP, 0.2, 3.0, 0.12, "bright") }),
+	PennantHit = world(3, 0.1, 80, { varied(STEPS, 0.8, 0.6, 0.2, "crunch") }),
+	PennantCut = world(
+		4,
+		0.3,
+		100,
+		{ layer(RUSTLE, 0.8, 0.8, 0.5, "crunch"), layer(TAP, 0.6, 0.5, 0.5, "deep", 0.15) }
+	),
+
 	Vent = world(3, 0.3, 90, { varied(WIND, 0.9, 1.8, 0.8, "air"), varied(JUMP, 0.6, 0.6, 0.4) }),
 }
 

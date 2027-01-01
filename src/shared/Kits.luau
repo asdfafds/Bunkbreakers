@@ -25,10 +25,31 @@ local Kits: { [string]: Kit } = {
 		Cooldown = 20,
 		Price = 0,
 	},
+	trestle = {
+		Name = "Trestle",
+		Ability = "Catwalk",
+		Description = "Lay 5 of your clay as a walkway ahead.",
+		Cooldown = 12,
+		Price = 60,
+	},
+	stalwart = {
+		Name = "Stalwart",
+		Ability = "Brace",
+		Description = "Blunt the next hit. Hammers smash it.",
+		Cooldown = 15,
+		Price = 80,
+	},
+	quartermaster = {
+		Name = "Quartermaster",
+		Ability = "Pennant",
+		Description = "Plant a flag that pays your team silver.",
+		Cooldown = 35,
+		Price = 100,
+	},
 }
 
 return {
 	ById = Kits,
-	Order = { "bulwark", "gust", "mender" },
+	Order = { "bulwark", "gust", "mender", "trestle", "stalwart", "quartermaster" },
 	Default = "bulwark",
 }
