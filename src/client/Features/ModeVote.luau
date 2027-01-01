@@ -2,7 +2,6 @@
 -- The lobby card beside the kit picker, and its mode vote. The map vote (Features/MapVote) fills the other
 -- column; on a narrow screen two tabs switch between them. Also names the mode as each match starts.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TextChatService = game:GetService("TextChatService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local HudLayout = require(Shared.Rules.HudLayout)
@@ -31,7 +30,6 @@ function ModeVote.column(name: "mode" | "map"): Column
 		Name = "LobbyVotes",
 		BackgroundColor3 = PANEL,
 		BackgroundTransparency = 0.15,
-		AnchorPoint = Vector2.new(0, 0.5),
 		Visible = false,
 	}, screen)
 	make("UICorner", { CornerRadius = UDim.new(0, 10) }, card)
@@ -73,34 +71,20 @@ function ModeVote.column(name: "mode" | "map"): Column
 		built[info.key] = { frame = frame, leading = leading }
 	end
 
-	local function layout()
-		local size = screen.AbsoluteSize
-		if size.X <= 0 then
+	Interface.onLayout(function(placed)
+		local place, at: HudLayout.Rect? = placed.card, placed.rects.vote
+		if not place or not at then
 			return
 		end
-		local chatRight, chatBottom = 0, 0
-		local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
-		if chat and chat.Enabled and chat.AbsoluteSize.X > 0 then
-			local corner = chat.AbsolutePosition + chat.AbsoluteSize - screen.AbsolutePosition
-			chatRight, chatBottom = corner.X, corner.Y
-		end
-		local place = HudLayout.lobby(size.X, size.Y, chatRight, chatBottom)
 		wide = place.wide
-		card.Position = UDim2.fromOffset(place.left, place.y)
-		card.Size = UDim2.fromOffset(place.width, place.height)
+		card.Position = UDim2.fromOffset(at.x, at.y)
+		card.Size = UDim2.fromOffset(at.w, at.h)
 		built.mode.frame.Size = UDim2.fromOffset(place.modeWidth, place.height)
 		built.map.frame.Size = UDim2.fromOffset(place.mapWidth, place.height)
-		built.map.frame.Position = UDim2.fromOffset(if wide then place.width - place.mapWidth else 0, 0)
+		built.map.frame.Position = UDim2.fromOffset(if wide then (place.width :: number) - place.mapWidth else 0, 0)
 		showTabs()
-	end
-	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
-	local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
-	if chat then
-		for _, property in { "AbsolutePosition", "AbsoluteSize", "Enabled" } do
-			chat:GetPropertyChangedSignal(property):Connect(layout)
-		end
-	end
-	layout()
+	end)
+	showTabs()
 
 	Net.MatchState.OnClientEvent:Connect(function(match)
 		card.Visible = match.phase == "Waiting" or match.phase == "Countdown"

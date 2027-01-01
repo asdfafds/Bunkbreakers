@@ -25,7 +25,7 @@ for _, screen in screens do
 		check(bar.columns * bar.rows >= count, where .. ": not every slot fits")
 		check(bar.columns * (bar.rows - 1) < count, where .. ": empty row")
 		check(bar.width <= width - 16, where .. ": too wide")
-		check(bar.size >= 48, where .. ": too small to tap")
+		check(bar.size >= 44, where .. ": too small to tap")
 		check(bar.rows <= 3, where .. ": too tall")
 		check(bar.bottom + bar.height + 46 < height * 0.85, where .. ": fills the screen")
 		if touch and bar.bottom < 90 then

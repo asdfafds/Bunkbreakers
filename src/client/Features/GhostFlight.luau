@@ -45,6 +45,7 @@ end
 
 local function buildInterface()
 	panel = make("Frame", {
+		Name = "GhostPanel",
 		BackgroundColor3 = Color3.fromHex("111827"),
 		BackgroundTransparency = 0.25,
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -62,8 +63,13 @@ local function buildInterface()
 		TextColor3 = Color3.fromHex("9CA3AF"),
 	})
 
-	pad = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }, Interface.screen)
+	pad = make(
+		"Frame",
+		{ Name = "GhostPad", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false },
+		Interface.screen
+	)
 	stickBase = make("Frame", {
+		Name = "GhostStick",
 		Active = true,
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 30, 1, -90),
@@ -89,6 +95,7 @@ local function buildInterface()
 
 	for i, info in { { "Up", 1 }, { "Down", -1 } } do
 		local control = button(pad, {
+			Name = `Ghost{info[1]}`,
 			AnchorPoint = Vector2.new(1, 1),
 			Position = UDim2.new(1, -30, 1, -230 + i * 72),
 			Size = UDim2.fromOffset(64, 64),

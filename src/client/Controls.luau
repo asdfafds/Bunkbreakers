@@ -344,10 +344,10 @@ local function bindWheel(): InputContext
 	return context
 end
 
--- A gamepad has no pointer, so it acts where the crosshair is: the middle of the screen.
+-- Gamepad and touch have no pointer, so they act where the crosshair is: the middle of the screen.
 local function padPoint(): Vector2?
 	local camera = workspace.CurrentCamera
-	if camera and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+	if camera and UserInputService.PreferredInput ~= Enum.PreferredInput.KeyboardAndMouse then
 		return camera.ViewportSize / 2
 	end
 	return nil
@@ -405,7 +405,7 @@ function Controls.start()
 		end
 		if root and State.canAct() and not State.shopOpen then
 			-- After a tap, keep showing that spot for a moment.
-			local screen = if os.clock() - tappedAt < 1.5 and not holding then tapped else nil
+			local screen = if os.clock() - tappedAt < 1.5 and not holding then tapped else padPoint()
 			if slot == "tools" then
 				aim = breakAimAt(root, screen)
 				cell = if aim then aim.cell else nil

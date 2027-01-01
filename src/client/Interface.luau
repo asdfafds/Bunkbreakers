@@ -3,6 +3,7 @@
 -- The shop screen lives in ShopPanel.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -204,6 +205,7 @@ local AIMED = { bow = true, crossbow = true, redBow = true, fireball = true, tnt
 
 -- Kit picker, shown between matches
 local kitPanel = make("Frame", {
+	Name = "KitPanel",
 	BackgroundColor3 = PANEL,
 	BackgroundTransparency = 0.15,
 	AnchorPoint = Vector2.new(0, 0.5),
@@ -300,49 +302,129 @@ local function slotText(slot: string): (string, string)
 	return SLOT_NAMES[slot] or slot, ""
 end
 
-local function chatCorner(): (number, number)
+local function chatCorner(size: Vector2): (number, number)
 	local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
-	if not chat or not chat.Enabled or chat.AbsoluteSize.X <= 0 then
+	if not chat or not chat.Enabled then
 		return 0, 0
+	end
+	if chat.AbsoluteSize.X <= 0 then
+		return HudLayout.chatGuess(size.X, size.Y)
 	end
 	local corner = chat.AbsolutePosition + chat.AbsoluteSize - root.AbsolutePosition
 	return corner.X, corner.Y
 end
+
+local function find(name: string): any
+	return screen:FindFirstChild(name, true)
+end
+
+-- Moves a panel, which may be a feature's, to where HudLayout wants it.
+local function move(name: string, place: HudLayout.Rect?)
+	local target = find(name)
+	if target and place then
+		target.AnchorPoint = Vector2.zero
+		target.Position = UDim2.fromOffset(place.x, place.y)
+	end
+end
+
+local layoutListeners: { (HudLayout.Layout) -> () } = {}
+local noticeLines = 5
 
 local function layout()
 	local size = root.AbsoluteSize
 	if size.X <= 0 then
 		return
 	end
-	local chatRight, chatBottom = chatCorner()
-	local top = HudLayout.top(size.X, chatRight, chatBottom)
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local chatRight, chatBottom = chatCorner(size)
+	local practice = screen:FindFirstChild("Practice") :: any
+	local info: HudLayout.Screen = {
+		width = size.X,
+		height = size.Y,
+		touch = touch,
+		chatRight = chatRight,
+		chatBottom = chatBottom,
+		slots = math.min(#State.slots(), MAX_SLOTS) + 1,
+		practice = if practice and practice.Visible then if practice.Panel.Visible then "open" else "closed" else nil,
+	}
+	local alarm, bedColor = screen:FindFirstChild("AlarmBanner") :: any, screen:FindFirstChild("BedColorButton") :: any
+	local placed = if kitPanel.Visible
+		then HudLayout.lobbyScreen(info, teamRow.Visible)
+		else HudLayout.play(info, alarm and alarm.Visible, bedColor and bedColor.Visible)
+	local rects = placed.rects
+
+	local top = placed.top
 	topBlock.Position = UDim2.fromOffset(top.left, top.top)
 	topBlock.Size = UDim2.fromOffset(top.width, top.height)
 	chipGrid.CellSize = UDim2.fromOffset(top.chipWidth, 28)
-	-- Notices stay in the same column as the status, under the chips.
-	notices.Size = UDim2.fromOffset(math.min(460, top.width), 110)
-	notices.Position = UDim2.fromOffset(top.left + top.width // 2, top.top + top.height + 4)
+	local area = rects.notices
+	notices.Size = UDim2.fromOffset(area.w, area.h)
+	notices.Position = UDim2.fromOffset(area.x + area.w // 2, area.y)
+	noticeLines = math.clamp(area.h // 22, 1, 5)
 
-	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	local bar = HudLayout.hotbar(math.min(#State.slots(), MAX_SLOTS) + 1, size.X, size.Y, touch)
-	grid.CellSize = UDim2.fromOffset(bar.size, bar.size)
-	grid.CellPadding = UDim2.fromOffset(bar.gap, bar.gap)
-	grid.FillDirectionMaxCells = bar.columns
-	hotbar.Size = UDim2.fromOffset(bar.width, bar.height)
-	-- The text above keeps its room even when only a few slots are showing.
-	local width = math.max(bar.width, math.min(340, size.X - 16))
-	resources.Size = UDim2.fromOffset(width, 20)
-	vitals.Size = UDim2.fromOffset(math.min(width, 320), 20)
-	bottom.Size = UDim2.fromOffset(width, 46 + bar.height)
-	bottom.Position = UDim2.new(0.5, 0, 1, -bar.bottom)
-
-	-- The kit picker moves down if the chat would cover it.
-	local half = kitPanel.Size.Y.Offset / 2
-	local y = size.Y / 2
-	if chatRight > 12 then
-		y = math.max(y, math.min(chatBottom + 8 + half, size.Y - half - 4))
+	move("Mute", rects.sound)
+	move("BedColorButton", rects.bedColor)
+	if rects.kit then
+		move(kitPanel.Name, rects.kit)
+	else
+		local bar = placed.bar
+		grid.CellSize = UDim2.fromOffset(bar.size, bar.size)
+		grid.CellPadding = UDim2.fromOffset(bar.gap, bar.gap)
+		grid.FillDirectionMaxCells = bar.columns
+		hotbar.Size = UDim2.fromOffset(bar.width, bar.height)
+		local width = rects.bottom.w
+		resources.Size = UDim2.fromOffset(width, 20)
+		vitals.Size = UDim2.fromOffset(math.min(width, 320), 20)
+		bottom.Size = UDim2.fromOffset(width, rects.bottom.h)
+		bottom.Position = UDim2.new(0.5, 0, 1, -bar.bottom)
+		move("GiveRed", rects.giveRed)
+		move("SpeedTimer", rects.speed)
+		if rects.alarm then
+			move("AlarmBanner", rects.alarm)
+			alarm.Size = UDim2.fromOffset(rects.alarm.w, rects.alarm.h)
+		end
+		local menu = rects.practice
+		if practice and menu then
+			-- Anchored by its top right corner, which is also what UIScale shrinks towards.
+			practice.Position = UDim2.fromOffset(menu.x + menu.w, menu.y)
+			local scale = practice:FindFirstChildOfClass("UIScale") or make("UIScale", {}, practice)
+			scale.Scale = placed.practiceScale
+		end
 	end
-	kitPanel.Position = UDim2.fromOffset(12, y)
+	for name, place in HudLayout.ghost(info) do
+		move(if name == "ghostPowers" then "GhostButtons" else (name:gsub("^g", "G")), place)
+	end
+	for _, listener in layoutListeners do
+		listener(placed)
+	end
+end
+
+local pending = false
+local function layoutSoon()
+	if not pending then
+		pending = true
+		task.defer(function()
+			pending = false
+			layout()
+		end)
+	end
+end
+
+-- For features with their own panels to arrange.
+function Interface.onLayout(listener: (HudLayout.Layout) -> ())
+	table.insert(layoutListeners, listener)
+	layoutSoon()
+end
+
+-- Panels whose coming and going changes where other things fit.
+local function watch(added: Instance)
+	if added.Name == "Practice" or added.Name == "AlarmBanner" or added.Name == "BedColorButton" then
+		local panel = added:FindFirstChild("Panel")
+		for _, target in { added, panel } do
+			(target :: GuiObject):GetPropertyChangedSignal("Visible"):Connect(layoutSoon)
+		end
+	end
+	layoutSoon()
 end
 
 -- Things that change between messages from the server. Runs every frame.
@@ -366,7 +448,9 @@ local function refreshLive()
 			.. `{Config.Combat.ArmorNames[tier]} armor {math.round(Config.Combat.ArmorReduction[tier] * 100)}%`
 	end
 
-	local aiming = AIMED[State.selected] == true and State.canAct() and not State.shopOpen
+	-- The touch button acts at the middle of the screen, so touch needs the crosshair for everything.
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local aiming = (touch or AIMED[State.selected] == true) and State.canAct() and not State.shopOpen
 	crosshair.Visible = aiming
 	if aiming then
 		if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
@@ -399,6 +483,9 @@ function Interface.refresh()
 	local acting = State.canAct()
 	bottom.Visible = acting
 	kitPanel.Visible = not (playing and me)
+	-- Nobody else is in a practice match, and the list would sit on the practice menu.
+	local practising = playing and me ~= nil and match ~= nil and match.practice
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not practising)
 	if State.shopOpen and not acting then
 		Interface.setShopOpen(false)
 	end
@@ -454,11 +541,12 @@ function Interface.notice(message: string, color: string?)
 			table.insert(lines, child)
 		end
 	end
-	if #lines > 5 then
-		table.sort(lines, function(a: TextLabel, b: TextLabel)
-			return a.LayoutOrder < b.LayoutOrder
-		end)
-		lines[1]:Destroy()
+	table.sort(lines, function(a: TextLabel, b: TextLabel)
+		return a.LayoutOrder < b.LayoutOrder
+	end)
+	-- Fewer fit on a crowded screen.
+	for i = 1, #lines - noticeLines do
+		lines[i]:Destroy()
 	end
 end
 
@@ -486,6 +574,7 @@ end
 function Interface.start()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	screen.Parent, aimScreen.Parent = playerGui, playerGui
+	screen.ChildAdded:Connect(watch)
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layout)
 	local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
