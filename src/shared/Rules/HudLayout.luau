@@ -489,6 +489,10 @@ function HudLayout.lobbyScreen(screen: Screen, boxes: boolean?): Layout
 	if screen.private then
 		-- Last, and left out where there is no room: the game's page on Roblox offers the same.
 		taken.notices = rects.notices
+		local list = playerListEdge(screen) -- Roblox draws its player list over ours
+		if list < width then
+			taken.playerList = rect(list, 0, width - list, math.min(height, 420))
+		end
 		local spot = freeSpot(screen, 128, 40, values(taken))
 		rects.private = if clear(spot, values(taken), width, height) then spot else nil :: any
 	end
