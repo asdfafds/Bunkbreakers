@@ -117,7 +117,9 @@ local function brace(data: { userId: number, seconds: number })
 	local plates = {}
 	for _ = 1, PLATES do
 		local plate = localPart(Vector3.new(1.8, 2.6, 0.2), Color3.fromHex("93C5FD"))
-		plate.Transparency = 0.35
+		-- Opaque neon plates glared white and hid the team colour under them.
+		plate.Material = Enum.Material.SmoothPlastic
+		plate.Transparency = 0.65
 		plate.Parent = workspace
 		table.insert(plates, plate)
 	end
