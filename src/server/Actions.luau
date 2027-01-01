@@ -103,13 +103,13 @@ local function onPlace(player: Player, rawCell: unknown, block: unknown)
 		return
 	end
 	local count = state.inventory.blocks[block]
-	if not count or count <= 0 or (Grid.toWorld(cell) - root.Position).Magnitude > Config.Build.Reach then
+	if not count or count <= 0 then
 		return
 	end
 	if not Roster.tryUse(state, "place", Config.Build.PlaceCooldown) then
 		return
 	end
-	if World.place(cell, block, team) then
+	if World.place(cell, block, team, root) then
 		state.inventory.blocks[block] = count - 1
 	end
 	-- Sent on failure too, because the client has already shown the block as spent.

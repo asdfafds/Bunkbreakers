@@ -9,6 +9,7 @@ local Grid = require(Shared.Grid)
 local ActiveMap = require(Shared.Maps.Active)
 local Map = ActiveMap.Map
 local Lobby = require(Shared.Maps.Lobby)
+local Reach = require(Shared.Rules.Reach)
 local BedDecor = require(script.Parent.BedDecor)
 local Signals = require(script.Parent.Signals)
 
@@ -313,8 +314,24 @@ local function blockedByCharacter(cell: Cell): boolean
 	return #workspace:GetPartBoundsInBox(CFrame.new(Grid.toWorld(cell)), size, params) > 0
 end
 
-function World.place(cell: Cell, block: string, team: string): boolean
+-- What is solid for lines of sight. A bed only fills the bottom half of its cells.
+local function solidity(x: number, y: number, z: number): number
+	local entry = rules:get({ x = x, y = y, z = z })
+	return if not entry then 0 elseif entry.kind == "bed" then 0.5 else 1
+end
+
+-- Could someone whose body is here have built in this cell? See Rules/Reach.
+function World.canReach(cell: Cell, root: BasePart): boolean
+	local velocity = Grid.toCellSpace(root.AssemblyLinearVelocity)
+	return Reach.canReach(Grid.toCellSpace(root.Position), velocity, cell, Config.Build.Reach / SIZE, solidity)
+end
+
+-- `builder` is the body of the player asking; the game's own building passes none.
+function World.place(cell: Cell, block: string, team: string, builder: BasePart?): boolean
 	if not rules:canPlace(cell) or blockedByCharacter(cell) then
+		return false
+	end
+	if builder and not World.canReach(cell, builder) then
 		return false
 	end
 	spawnParts(rules:set({ cell }, block, team, (Config.Blocks :: any)[block].Hp))
