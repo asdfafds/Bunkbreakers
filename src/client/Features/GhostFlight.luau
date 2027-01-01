@@ -156,6 +156,18 @@ local function step()
 	end
 end
 
+-- The stick and the words follow whatever is being played on, as it changes.
+local function showControls()
+	local input = UserInputService.PreferredInput
+	pad.Visible = ghostName ~= nil and input == Enum.PreferredInput.Touch
+	if ghostName then
+		hint.Text = if input == Enum.PreferredInput.Gamepad
+			then "Left stick to fly, A up, B or L2 down"
+			elseif input == Enum.PreferredInput.Touch then "Stick to fly, Up and Down buttons"
+			else "WASD to fly, Space up, Shift down"
+	end
+end
+
 local function onState(state: any)
 	-- Other ghost features share this message; only the ones about being a ghost are ours.
 	if type(state) ~= "table" or type(state.active) ~= "boolean" then
@@ -166,13 +178,9 @@ local function onState(state: any)
 	ghostName = if state.active then state.model else nil
 	returnAt = if state.returningIn then os.clock() + state.returningIn else 0
 	panel.Visible = state.active or returnAt > 0
-	pad.Visible = state.active and UserInputService.TouchEnabled
+	showControls()
 	if state.active then
 		Interface.setShopOpen(false)
-		hint.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
-			then "Left stick to fly, A up, B down"
-			elseif UserInputService.PreferredInput == Enum.PreferredInput.Touch then "Stick to fly, Up and Down buttons"
-			else "WASD to fly, Space up, Shift down"
 	else
 		-- The new body may have arrived first; make sure the camera isn't left on the ghost.
 		local camera = workspace.CurrentCamera
@@ -189,12 +197,18 @@ local GhostFlight = {}
 function GhostFlight.start()
 	buildInterface()
 	Net.GhostState.OnClientEvent:Connect(onState)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		releaseInputs()
+		showControls()
+	end)
 
 	UserInputService.InputBegan:Connect(function(input)
 		if ghostName then
-			if input.KeyCode == Enum.KeyCode.ButtonA then
+			local code = input.KeyCode
+			if code == Enum.KeyCode.ButtonA or code == Enum.KeyCode.ButtonR2 then
 				rises[input] = 1
-			elseif input.KeyCode == Enum.KeyCode.ButtonB then
+			-- L2 as well, since Roblox can keep B for itself.
+			elseif code == Enum.KeyCode.ButtonB or code == Enum.KeyCode.ButtonL2 then
 				rises[input] = -1
 			end
 		end

@@ -21,6 +21,9 @@ export type Hit = {
 
 local Damage = {}
 
+-- Abilities may soften a hit that counts: each returns the damage to take and whether the push still happens.
+Damage.guards = {} :: { (hit: Hit, damage: number) -> (number, boolean) }
+
 -- Returns the damage dealt, or nil if the hit doesn't count.
 function Damage.apply(hit: Hit): number?
 	local target, attacker = hit.target, hit.attacker
@@ -30,6 +33,11 @@ function Damage.apply(hit: Hit): number?
 	end
 	local edge = if attacker and hit.team then Round.upgradesOf(hit.team).edge else 0
 	local damage = Combat.damage(hit.base, edge, target.armor, hit.bonusVsDiamond)
+	local pushed = true
+	for _, guard in Damage.guards do
+		local softened, push = guard(hit, damage)
+		damage, pushed = softened, pushed and push
+	end
 	if attacker and not own then
 		target.hitBy(attacker.UserId)
 		local state = Roster.get(attacker)
@@ -37,7 +45,7 @@ function Damage.apply(hit: Hit): number?
 			state.protectedUntil = 0 -- attacking gives up spawn protection
 		end
 	end
-	if hit.knockback then
+	if hit.knockback and pushed then
 		-- On the ground, the Humanoid would cancel the push straight away.
 		target.humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 		target.root.AssemblyLinearVelocity += hit.knockback

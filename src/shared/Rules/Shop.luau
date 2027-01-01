@@ -111,7 +111,7 @@ local Items: { Item } = {
 	sword(3, 120, "silver"),
 	sword(4, 10, "diamond"),
 	sword(5, 20, "red"),
-	owned("hammer", "Hammer", 150, "silver", "Weapons", "22 damage, +15% against diamond armors"),
+	owned("hammer", "Hammer", 150, "silver", "Weapons", "Armor breaker: +50% vs diamond armors"),
 	owned("bow", "Bow", 180, "silver", "Weapons", "20 damage. Needs arrows"),
 	owned("crossbow", "Crossbow", 10, "diamond", "Weapons", "32 damage, slower reload. Needs arrows"),
 	owned("redBow", "Red Diamond Bow", 15, "red", "Weapons", "40 damage. Needs arrows"),

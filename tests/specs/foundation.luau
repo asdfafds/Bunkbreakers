@@ -61,7 +61,7 @@ send(a, "Swing", H.Vector3.new(0, 0, 1))
 check(humanoid.Health == 100, "only the weapon in hand can hit")
 send(a, "Equip", "hammer")
 send(a, "Swing", H.Vector3.new(0, 0, 1), "hammer")
-check(math.abs(humanoid.Health - (100 - 22 * 1.15 * 0.57)) < 1e-4, "hammer bonus")
+check(math.abs(humanoid.Health - (100 - 22 * 1.5 * 0.57)) < 1e-4, "hammer bonus")
 
 -- A blast clears weak blocks and leaves bedrock and the map
 check(World.place({ x = 1, y = 1, z = 7 }, "clay", "Red"), "clay placed")

@@ -33,7 +33,7 @@ return {
 		SwordNames = { "Wood Sword", "Stone Sword", "Silver Sword", "Diamond Sword", "Red Diamond Sword" },
 		SwordDamage = { 15, 20, 27, 36, 45 },
 		HammerDamage = 22,
-		HammerDiamondBonus = 0.15, -- extra against Diamond and Red Diamond armor
+		HammerDiamondBonus = 0.5, -- extra against Diamond and Red Diamond armor
 		DiamondArmorTier = 4, -- this tier and up count as diamond armor
 		ArmorNames = { "Cloth", "Leather", "Silver", "Diamond", "Red Diamond" },
 		ArmorReduction = { 0.05, 0.18, 0.3, 0.43, 0.55 },
@@ -94,7 +94,7 @@ return {
 		redBow = { Damage = 40, Cooldown = 1.2, Speed = 200, Knockback = 24 },
 	},
 	-- Radius is how close an arrow must pass to a body to hit it.
-	Arrow = { Gravity = 50, Radius = 2, Lifetime = 4, KnockbackUp = 10, EyeHeight = 1.5 },
+	Arrow = { Gravity = 50, Radius = 2, Lifetime = 4, KnockbackUp = 10, EyeHeight = 1.5, EarlyAllowance = 0.1 },
 	Items = {
 		apple = { Name = "Healing Apple", Heal = 30, Cooldown = 1.5 },
 		tnt = {
@@ -215,6 +215,17 @@ return {
 	ShopReach = 16,
 	VentSpeed = 112,
 	VentCooldown = 1,
+
+	-- A lobby that sends players to separate match servers. Read docs/SERVERS.md before turning it on.
+	Servers = {
+		Enabled = false,
+		MinPlayers = 2, -- the fewest a match may start with, once SmallStartAfter has passed
+		SmallStartAfter = 45, -- seconds to hold out for a full match
+		RatingWindow = 100, -- ranked: how far apart ratings may be at first
+		RatingWiden = 8, -- and how much further for every second waited
+		ArriveSeconds = 60, -- how long a match server waits for its players
+		PollSeconds = 3,
+	},
 
 	Teams = {
 		{ Id = "Red", Color = "EF4444" },

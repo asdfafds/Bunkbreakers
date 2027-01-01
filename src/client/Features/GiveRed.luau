@@ -1,6 +1,8 @@
 --!strict
 -- A small prompt for handing red diamonds to the nearest living teammate.
--- G gives one and Shift+G gives all; D-pad up and down on a gamepad; both are buttons for touch.
+-- G gives one and Shift+G gives all; D-pad left and right on a gamepad; both are buttons for touch.
+-- (Roblox keeps D-pad up for itself.)
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -90,8 +92,8 @@ local function start()
 		end
 		local input = UserInputService.PreferredInput
 		local gamepad, touch = input == Enum.PreferredInput.Gamepad, input == Enum.PreferredInput.Touch
-		local oneKey = if touch then "" elseif gamepad then "\nD-pad up" else "\nG"
-		local allKey = if touch then "" elseif gamepad then "\nD-pad down" else "\nShift + G"
+		local oneKey = if touch then "" elseif gamepad then "\nD-pad left" else "\nG"
+		local allKey = if touch then "" elseif gamepad then "\nD-pad right" else "\nShift + G"
 		-- Just above the hotbar, which is taller with two rows and higher up on phones.
 		local size = Interface.screen.AbsoluteSize
 		local count = math.min(#State.slots(), 17) + 1
@@ -112,7 +114,8 @@ local function start()
 	end)
 
 	UserInputService.InputBegan:Connect(function(input, handled)
-		if handled then
+		-- Not while the D-pad is moving a selection around.
+		if handled or GuiService.SelectedObject then
 			return
 		end
 		if input.KeyCode == Enum.KeyCode.G then
@@ -120,9 +123,9 @@ local function start()
 				UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
 					or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
 			)
-		elseif input.KeyCode == Enum.KeyCode.DPadUp then
+		elseif input.KeyCode == Enum.KeyCode.DPadLeft then
 			give(false)
-		elseif input.KeyCode == Enum.KeyCode.DPadDown then
+		elseif input.KeyCode == Enum.KeyCode.DPadRight then
 			give(true)
 		end
 	end)

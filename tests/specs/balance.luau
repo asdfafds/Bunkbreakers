@@ -136,14 +136,35 @@ for _, weapon in swords do
 		end
 	end
 end
-local hammerWins = false
+-- The Hammer is the armor breaker: worse than the Silver Sword until armor reaches Diamond, clearly better
+-- from there on, and never better than the Diamond Sword.
+local silver, diamondSword = swords[3], swords[4]
 for edge = 0, MAX_EDGE do
 	for armor = 1, TIERS do
-		hammerWins = hammerWins or hits(hammer, edge, armor) < hits(swords[3], edge, armor)
+		local name = `{Config.Combat.ArmorNames[armor]} armor, Sharp Edges {edge}`
+		if armor < Config.Combat.DiamondArmorTier then
+			check(damage(hammer, edge, armor) < damage(silver, edge, armor), `Hammer out-damages Silver on {name}`)
+			-- Sharp Edges can round the two to the same count, but with none it always costs a blow more.
+			local extra = if edge == 0 then 1 else 0
+			check(
+				hits(hammer, edge, armor) >= hits(silver, edge, armor) + extra,
+				`Hammer is as good as Silver on {name}`
+			)
+		else
+			check(hits(hammer, edge, armor) < hits(silver, edge, armor), `Hammer saves no hit on {name}`)
+		end
+		check(damage(hammer, edge, armor) < damage(diamondSword, edge, armor), `Hammer out-damages Diamond on {name}`)
+		check(hits(hammer, edge, armor) >= hits(diamondSword, edge, armor), `Hammer beats Diamond on {name}`)
 	end
 end
-if not hammerWins then
-	print(`NOTE: the Hammer (150 silver) never beats the {swords[3].name} (120 silver) against any armor`)
+
+print("\nSeconds to kill with no upgrades, first blow at 0 and one every cooldown")
+for _, weapon in weapons do
+	local row = {}
+	for armor = 1, TIERS do
+		table.insert(row, string.format("%5.2f", (hits(weapon, 0, armor) - 1) * weapon.cooldown))
+	end
+	print(string.format("  %-18s %s", weapon.name, table.concat(row, " ")))
 end
 
 -- Saving up alone on the silver generator ------------------------------------

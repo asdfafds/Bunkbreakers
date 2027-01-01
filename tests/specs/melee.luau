@@ -159,7 +159,7 @@ local function hit(weapon)
 	return 100 - humanoid.Health
 end
 check(math.abs(hit("sword") - 15 * 0.57) < 1e-4, "sword damage")
-check(math.abs(hit("hammer") - 22 * 1.15 * 0.57) < 1e-4, "hammer damage with diamond bonus")
+check(math.abs(hit("hammer") - 22 * 1.5 * 0.57) < 1e-4, "hammer damage with diamond bonus")
 H.Roster.get(b).inventory.armor = 3
 check(math.abs(hit("hammer") - 22 * 0.7) < 1e-4, "no bonus below diamond")
 local hits = effects("hit")

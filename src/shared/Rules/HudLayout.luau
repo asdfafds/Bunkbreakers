@@ -39,6 +39,7 @@ export type Screen = {
 	chatBottom: number,
 	slots: number, -- hotbar cells, the ability included
 	practice: string?, -- "open" or "closed" while the practice menu shows
+	queue: boolean?, -- the matchmaking panel is showing
 }
 
 -- Roblox's player list is about this wide on anything bigger than a phone.
@@ -443,6 +444,16 @@ function HudLayout.lobbyScreen(screen: Screen, boxes: boolean?): Layout
 
 	rects.sound = freeSpot(screen, 84, 30, values(taken))
 	taken.sound = rects.sound
+	if screen.queue then
+		-- Buttons side by side if they fit somewhere, otherwise one above the other.
+		for _, size in { { 190, 70 }, { 152, 66 }, { 112, 96 }, { 92, 96 } } do
+			rects.queue = freeSpot(screen, size[1], size[2], values(taken))
+			if clear(rects.queue, values(taken), width, height) then
+				break
+			end
+		end
+		taken.queue = rects.queue
+	end
 	local y = rects.top.y + rects.top.h + 4
 	rects.notices = noticeArea(screen, y, width / 2, math.min(460, top.width), NOTICE_HEIGHTS, values(taken))
 	local bar = HudLayout.hotbar(1, width, height, screen.touch)

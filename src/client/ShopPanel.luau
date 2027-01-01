@@ -79,7 +79,7 @@ function ShopPanel.create(ui: Ui, close: () -> ())
 	make("UICorner", { CornerRadius = UDim.new(0, 12) }, panel)
 	make("UISizeConstraint", { MaxSize = Vector2.new(520, 460) }, panel)
 
-	text(panel, {
+	local title = text(panel, {
 		Position = UDim2.fromOffset(12, 6),
 		Size = UDim2.new(1, -90, 0, 36),
 		Text = "Shop",
@@ -199,6 +199,7 @@ function ShopPanel.create(ui: Ui, close: () -> ())
 		end
 		for name, tab in tabs do
 			tab.BackgroundColor3 = if name == category then ACTIVE else BUTTON
+			tab:SetAttribute("MenuDefault", name == category)
 		end
 		for _, item in Shop.Items do
 			local row = rows[item.Id]
@@ -225,8 +226,10 @@ function ShopPanel.create(ui: Ui, close: () -> ())
 		end
 	end
 
-	local function usingGamepad(): boolean
-		return string.sub(UserInputService:GetLastInputType().Name, 1, 7) == "Gamepad"
+	local function choose(name: string)
+		category = name
+		list.CanvasPosition = Vector2.zero
+		refresh()
 	end
 
 	local width = 1 / #Shop.Categories
@@ -239,9 +242,7 @@ function ShopPanel.create(ui: Ui, close: () -> ())
 			TextScaled = true,
 			TextWrapped = false,
 		}, function()
-			category = name
-			list.CanvasPosition = Vector2.zero
-			refresh()
+			choose(name)
 		end)
 		make("UITextSizeConstraint", { MaxTextSize = 14 }, tab)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 3), PaddingRight = UDim.new(0, 3) }, tab)
@@ -261,9 +262,28 @@ function ShopPanel.create(ui: Ui, close: () -> ())
 		end)
 	end)
 
+	local function usingGamepad(): boolean
+		return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+	end
+	local function showTitle()
+		title.Text = if usingGamepad() then "Shop    L1/R1: tabs    Y: close" else "Shop"
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(showTitle)
+	showTitle()
+
+	-- B is the usual way out; Y is there too, since Roblox can keep B for itself.
 	UserInputService.InputBegan:Connect(function(input)
-		if panel.Visible and input.KeyCode == Enum.KeyCode.ButtonB then
+		if not panel.Visible then
+			return
+		end
+		local code = input.KeyCode
+		local by = if code == Enum.KeyCode.ButtonR1 then 1 elseif code == Enum.KeyCode.ButtonL1 then -1 else 0
+		if code == Enum.KeyCode.ButtonB or code == Enum.KeyCode.ButtonY then
 			close()
+		elseif by ~= 0 then
+			local index = table.find(Shop.Categories, category) or 1
+			choose(Shop.Categories[(index - 1 + by) % #Shop.Categories + 1])
+			GuiService.SelectedObject = tabs[category]
 		end
 	end)
 	RunService.Heartbeat:Connect(function()

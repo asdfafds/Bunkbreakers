@@ -178,6 +178,7 @@ for i = 1, MAX_SLOTS do
 	end)
 	-- Only 1 to 9 have a key.
 	text(slotButton, {
+		Name = "Key",
 		Position = UDim2.fromOffset(4, 2),
 		Size = UDim2.fromOffset(10, 10),
 		Text = if i <= 9 then tostring(i) else "",
@@ -352,6 +353,8 @@ local function layout()
 		slots = math.min(#State.slots(), MAX_SLOTS) + 1,
 		practice = if practice and practice.Visible then if practice.Panel.Visible then "open" else "closed" else nil,
 	}
+	local queue = screen:FindFirstChild("QueuePanel") :: any
+	info.queue = queue ~= nil and queue.Visible
 	local alarm, bedColor = screen:FindFirstChild("AlarmBanner") :: any, screen:FindFirstChild("BedColorButton") :: any
 	local placed = if lobby
 		then HudLayout.lobbyScreen(info, teamRow.Visible)
@@ -368,6 +371,7 @@ local function layout()
 	noticeLines = math.clamp(area.h // 22, 1, 5)
 
 	move("Mute", rects.sound)
+	move("QueuePanel", rects.queue)
 	move("BedColorButton", rects.bedColor)
 	if rects.kit then
 		move("KitPanel", rects.kit)
@@ -427,7 +431,12 @@ end
 
 -- Panels whose coming and going changes where other things fit.
 local function watch(added: Instance)
-	if added.Name == "Practice" or added.Name == "AlarmBanner" or added.Name == "BedColorButton" then
+	if
+		added.Name == "Practice"
+		or added.Name == "AlarmBanner"
+		or added.Name == "BedColorButton"
+		or added.Name == "QueuePanel"
+	then
 		local panel = added:FindFirstChild("Panel")
 		for _, target in { added, panel } do
 			(target :: GuiObject):GetPropertyChangedSignal("Visible"):Connect(layoutSoon)
@@ -512,6 +521,8 @@ function Interface.refresh()
 		entry.button.Visible = slot ~= nil
 		if slot then
 			entry.name.Text, entry.count.Text = slotText(slot)
+			local key = entry.button:FindFirstChild("Key") :: TextLabel
+			key.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 			entry.button.BackgroundColor3 = if slot == State.selected then ACTIVE else BUTTON
 		end
 	end
@@ -525,7 +536,12 @@ function Interface.refreshAbility()
 	refreshLive()
 	local remaining = State.abilityReadyAt - os.clock()
 	local name = Kits.ById[State.kit].Ability
-	ability.Text = if remaining > 0 then `{name}\n{math.ceil(remaining)}s` else `Q\n{name}`
+	local input = UserInputService.PreferredInput
+	local key = if input == Enum.PreferredInput.Gamepad
+		then "L2\n"
+		elseif input == Enum.PreferredInput.Touch then ""
+		else "Q\n"
+	ability.Text = if remaining > 0 then `{name}\n{math.ceil(remaining)}s` else key .. name
 	ability.BackgroundColor3 = if remaining > 0 then BUTTON else Color3.fromHex("7C3AED")
 end
 
@@ -590,7 +606,7 @@ function Interface.start()
 	screen.Parent, aimScreen.Parent = playerGui, playerGui
 	screen.ChildAdded:Connect(watch)
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layout)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(Interface.refresh)
 	local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
 	if chat then
 		darkenChat(chat)

@@ -23,6 +23,7 @@ local REDUCED_SHAKE_STUDS = 0.05
 type Power = {
 	name: string,
 	keyName: string,
+	padName: string,
 	range: number,
 	remote: RemoteEvent,
 	readyAt: number,
@@ -40,9 +41,10 @@ type Ping = {
 local player = Players.LocalPlayer
 local make = Interface.make
 
-local ping: Power = { name = "Ping", keyName = "F", range = SETTINGS.PingRange, remote = Net.GhostPing, readyAt = 0 }
+local ping: Power =
+	{ name = "Ping", keyName = "F", padName = "X", range = SETTINGS.PingRange, remote = Net.GhostPing, readyAt = 0 }
 local spook: Power =
-	{ name = "Spook", keyName = "G", range = SETTINGS.SpookRange, remote = Net.GhostSpook, readyAt = 0 }
+	{ name = "Spook", keyName = "G", padName = "Y", range = SETTINGS.SpookRange, remote = Net.GhostSpook, readyAt = 0 }
 
 local active = false
 local targets: { { id: number, model: Instance? } } = {}
@@ -104,10 +106,9 @@ local function refreshButtons()
 		local remaining = power.readyAt - os.clock()
 		button.Text = if remaining > 0
 			then `{power.name}\n{math.ceil(remaining)}s`
-			elseif
-				UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
-			then `{power.keyName}\n{power.name}`
-			else power.name
+			elseif UserInputService.PreferredInput == Enum.PreferredInput.Touch then power.name
+			elseif UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then `{power.padName}\n{power.name}`
+			else `{power.keyName}\n{power.name}`
 		button.BackgroundColor3 = if remaining > 0 then Color3.fromHex("1F2937") else Color3.fromHex("0369A1")
 	end
 end
