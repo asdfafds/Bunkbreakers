@@ -69,6 +69,7 @@ local function onShoot(player: Player, bowId: unknown, aim: unknown)
 		owner = player,
 		team = team,
 		effect = LOOKS[bowId] or "Arrow",
+		strikes = true,
 		onHit = function(target)
 			if target then
 				Damage.apply({
