@@ -1,6 +1,5 @@
 --!strict
 -- The practice menu: pick an activity and see your times and score. Only shown during a practice match.
-local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -78,6 +77,7 @@ function Practice.start()
 			Net.SetPractice:FireServer(activity.id)
 		end)
 	end
+	activityButtons.bridging:SetAttribute("MenuDefault", true)
 
 	local optionButtons: { [string]: { [string]: TextButton } } = {}
 	for kind, options in OPTIONS do
@@ -180,27 +180,6 @@ function Practice.start()
 			end
 		end
 	end)
-
-	-- Gamepads have no pointer: d-pad up moves the selection into the menu, and again to leave.
-	ContextActionService:BindAction("PracticeMenu", function(_, inputState: Enum.UserInputState, input: InputObject)
-		if not root.Visible or inputState ~= Enum.UserInputState.Begin then
-			return Enum.ContextActionResult.Pass
-		end
-		if input.KeyCode == Enum.KeyCode.DPadUp then
-			-- Only d-pad up enters; inside the menu the d-pad moves between buttons as usual.
-			if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(root) then
-				return Enum.ContextActionResult.Pass
-			end
-			open = true
-			refresh()
-			GuiService.SelectedObject = activityButtons.bridging
-		elseif input.KeyCode == Enum.KeyCode.ButtonB and GuiService.SelectedObject then
-			GuiService.SelectedObject = nil
-		else
-			return Enum.ContextActionResult.Pass
-		end
-		return Enum.ContextActionResult.Sink
-	end, false, Enum.KeyCode.DPadUp, Enum.KeyCode.ButtonB)
 end
 
 return Practice

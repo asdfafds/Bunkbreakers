@@ -1,6 +1,5 @@
 --!strict
 -- A "Bed colour" button that opens a panel of named swatches showing your pick and your team's.
-local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -78,6 +77,11 @@ local function start()
 		Visible = false,
 		Active = true, -- taps on the panel don't reach the world
 		ZIndex = 20,
+		SelectionGroup = true,
+		SelectionBehaviorUp = Enum.SelectionBehavior.Stop,
+		SelectionBehaviorDown = Enum.SelectionBehavior.Stop,
+		SelectionBehaviorLeft = Enum.SelectionBehavior.Stop,
+		SelectionBehaviorRight = Enum.SelectionBehavior.Stop,
 	}, screen)
 	corner(panel, 12)
 	make("UIStroke", { Color = Color3.fromHex("374151"), Thickness = 2 }, panel)
@@ -133,6 +137,7 @@ local function start()
 			else "Your team's most picked colour wins at match start"
 		for id, swatch in swatches do
 			swatch.BackgroundColor3 = if id == server.pick then ACTIVE else BUTTON
+			swatch:SetAttribute("MenuDefault", id == (server.pick or "crimson"))
 		end
 	end
 
@@ -148,9 +153,6 @@ local function start()
 		panel.Visible = shown and canPick()
 		fit()
 		refresh()
-		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
-			GuiService.SelectedObject = if panel.Visible then swatches[server.pick or "crimson"] else nil
-		end
 	end
 
 	open.Activated:Connect(function()
@@ -186,7 +188,8 @@ local function start()
 		end
 	end
 	UserInputService.InputBegan:Connect(function(input)
-		if panel.Visible and input.KeyCode == Enum.KeyCode.ButtonB then
+		local code = input.KeyCode
+		if panel.Visible and (code == Enum.KeyCode.ButtonB or code == Enum.KeyCode.ButtonY) then
 			setOpen(false)
 		end
 	end)

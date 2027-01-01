@@ -1,5 +1,6 @@
 --!strict
 -- Turns clicks, taps and keys into requests. The server decides what actually happens.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -463,10 +464,17 @@ local function padPoint(): Vector2?
 	return nil
 end
 
+-- A gamepad's buttons work the menu, not the world, while something is selected or the shop is open.
+local function inMenu(input: InputObject): boolean
+	local code = input.KeyCode.Name
+	local pad = code:sub(1, 6) == "Button"
+	return pad and (State.shopOpen or GuiService.SelectedObject ~= nil)
+end
+
 function Controls.start()
 	local wheel = bindWheel()
 	UserInputService.InputBegan:Connect(function(input, handled)
-		if handled then
+		if handled or inMenu(input) then
 			return
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
@@ -515,6 +523,9 @@ function Controls.start()
 
 	RunService.RenderStepped:Connect(function()
 		wheel.Enabled = State.canAct() and not State.shopOpen
+		if GuiService.SelectedObject and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+			holding = false
+		end
 		if Predicted.step(State.match ~= nil and State.match.phase == "Playing") then
 			showCounts() -- the server never built one, so it goes back on the count
 		end
