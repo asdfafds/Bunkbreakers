@@ -1,6 +1,6 @@
 --!strict
--- The whole on-screen interface, built in code: scoreboard, hotbar, ability button, kit picker and notices.
--- The shop screen lives in ShopPanel.
+-- The on-screen interface, built in code: scoreboard, hotbar, ability button and notices.
+-- The shop screen lives in ShopPanel, the kit picker in Features/KitPicker.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
@@ -10,7 +10,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local HudLayout = require(Shared.Rules.HudLayout)
 local Kits = require(Shared.Kits)
-local Net = require(Shared.Net)
 local Controls = require(script.Parent.Controls)
 local ShopPanel = require(script.Parent.ShopPanel)
 local State = require(script.Parent.State)
@@ -203,30 +202,6 @@ for _, arm in { { 0, 9, 6, 2 }, { 14, 9, 6, 2 }, { 9, 0, 2, 6 }, { 9, 14, 2, 6 }
 end
 local AIMED = { bow = true, crossbow = true, redBow = true, fireball = true, tnt = true, pearl = true }
 
--- Kit picker, shown between matches
-local kitPanel = make("Frame", {
-	Name = "KitPanel",
-	BackgroundColor3 = PANEL,
-	BackgroundTransparency = 0.15,
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 12, 0.5, 0),
-	Size = UDim2.fromOffset(210, 236),
-}, screen)
-round(kitPanel, 10)
-text(kitPanel, { Size = UDim2.new(1, 0, 0, 32), Text = "Choose your kit" })
-local kitButtons: { [string]: TextButton } = {}
-for i, id in Kits.Order do
-	local kit = Kits.ById[id]
-	kitButtons[id] = button(kitPanel, {
-		Size = UDim2.new(1, -16, 0, 60),
-		Position = UDim2.fromOffset(8, 34 + (i - 1) * 66),
-		Text = `{kit.Name}\n{kit.Description}`,
-		TextSize = 12,
-	}, function()
-		Net.SelectKit:FireServer(id)
-	end)
-end
-
 -- Shop
 local shop = ShopPanel.create({ make = make, text = text, button = button }, function()
 	Interface.setShopOpen(false)
@@ -328,6 +303,7 @@ local function move(name: string, place: HudLayout.Rect?)
 end
 
 local layoutListeners: { (HudLayout.Layout) -> () } = {}
+local lobby = true -- not in a match, so the lobby panels show
 local noticeLines = 5
 
 local function layout()
@@ -348,7 +324,7 @@ local function layout()
 		practice = if practice and practice.Visible then if practice.Panel.Visible then "open" else "closed" else nil,
 	}
 	local alarm, bedColor = screen:FindFirstChild("AlarmBanner") :: any, screen:FindFirstChild("BedColorButton") :: any
-	local placed = if kitPanel.Visible
+	local placed = if lobby
 		then HudLayout.lobbyScreen(info, teamRow.Visible)
 		else HudLayout.play(info, alarm and alarm.Visible, bedColor and bedColor.Visible)
 	local rects = placed.rects
@@ -365,7 +341,7 @@ local function layout()
 	move("Mute", rects.sound)
 	move("BedColorButton", rects.bedColor)
 	if rects.kit then
-		move(kitPanel.Name, rects.kit)
+		move("KitPanel", rects.kit)
 	else
 		local bar = placed.bar
 		grid.CellSize = UDim2.fromOffset(bar.size, bar.size)
@@ -414,6 +390,10 @@ end
 function Interface.onLayout(listener: (HudLayout.Layout) -> ())
 	table.insert(layoutListeners, listener)
 	layoutSoon()
+end
+
+function Interface.inLobby(): boolean
+	return lobby
 end
 
 -- Panels whose coming and going changes where other things fit.
@@ -482,7 +462,7 @@ function Interface.refresh()
 
 	local acting = State.canAct()
 	bottom.Visible = acting
-	kitPanel.Visible = not (playing and me)
+	lobby = not (playing and me)
 	-- Nobody else is in a practice match, and the list would sit on the practice menu.
 	local practising = playing and me ~= nil and match ~= nil and match.practice
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not practising)
@@ -508,9 +488,6 @@ function Interface.refresh()
 	end
 	layout()
 	refreshLive()
-	for id, kitButton in kitButtons do
-		kitButton.BackgroundColor3 = if id == State.kit then ACTIVE else BUTTON
-	end
 
 	shop.refresh()
 end
