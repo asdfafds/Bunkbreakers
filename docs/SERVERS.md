@@ -77,3 +77,15 @@ The numbers are in `Config.Servers`.
   server's id. Nothing a player's device says is trusted.
 - Tickets share one sorted map, which Roblox limits to roughly 30,000 requests a minute: several hundred players
   queued at once. A much bigger game would need to split the queue.
+
+# Private servers
+
+A private server is a player's own copy of the game for the friends they choose. Everyone in it plays together: votes, matches and
+stars work as usual. Roblox only offers them on a **public** game. Once the game is public:
+
+1. On the Creator Dashboard, open the game, then **Audience > Advanced Settings**.
+2. Turn on **Allow private servers**, leave **Requires Robux** off so that they are free, and press **Save Changes**.
+3. In `src/shared/Config.luau`, find `PrivateServers`, change `Button = false` to `Button = true`, and publish again. This adds a
+   **Private server** button to the lobby.
+
+Until then, invite friends as testers instead (**File > Invite early testers** in Studio, up to 10).

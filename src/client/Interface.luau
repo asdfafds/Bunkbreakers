@@ -355,6 +355,7 @@ local function layout()
 	}
 	local queue = screen:FindFirstChild("QueuePanel") :: any
 	info.queue = queue ~= nil and queue.Visible
+	info.private = workspace:GetAttribute("PrivateServers") == true
 	local alarm, bedColor = screen:FindFirstChild("AlarmBanner") :: any, screen:FindFirstChild("BedColorButton") :: any
 	local placed = if lobby
 		then HudLayout.lobbyScreen(info, teamRow.Visible)

@@ -234,6 +234,12 @@ return {
 		PollSeconds = 3,
 	},
 
+	-- The lobby's "Private server" button. Turn it on once the game is public and private servers are allowed on the
+	-- Creator Dashboard (docs/SERVERS.md): Roblox doesn't offer them on a game that isn't public.
+	PrivateServers = {
+		Button = false,
+	},
+
 	-- How the ranked rating moves (Rules/Rating).
 	Ranked = {
 		K = 32, -- the most a rating moves in one match
