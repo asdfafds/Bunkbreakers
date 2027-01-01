@@ -341,14 +341,14 @@ end
 -- A second result of "reach" says the builder could not have built there.
 function World.place(cell: Cell, block: string, team: string, builder: BasePart?): (boolean, string?)
 	if not rules:canPlace(cell) or blockedByCharacter(cell) then
-		return false
+		return false, nil
 	end
 	if builder and not World.canReach(cell, builder) then
 		return false, "reach"
 	end
 	spawnParts(rules:set({ cell }, block, team, (Config.Blocks :: any)[block].Hp))
 	Signals.BlockPlaced.fire(cell, block, team)
-	return true
+	return true, nil
 end
 
 -- Returns the outcome from BlockWorld.hit, or "blocked" when the cell is covered.
