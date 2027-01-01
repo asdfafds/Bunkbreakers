@@ -24,7 +24,7 @@ local function point(x: number, y: number, z: number): Point
 	return { x = x, y = y, z = z }
 end
 
--- True when nothing solid lies on the straight line. Solid stuff the line starts inside is ignored.
+-- True when nothing solid lies on the straight line. Solid stuff the line starts well inside is ignored.
 function Reach.clear(from: Point, to: Point, solid: Solid): boolean
 	local x, y, z = math.floor(from.x + 0.5), math.floor(from.y + 0.5), math.floor(from.z + 0.5)
 	local dx, dy, dz = to.x - from.x, to.y - from.y, to.z - from.z
@@ -35,12 +35,14 @@ function Reach.clear(from: Point, to: Point, solid: Solid): boolean
 	local nextZ = if sz == 0 then math.huge else (z + sz * 0.5 - from.z) / dz
 	local gapX, gapY, gapZ = math.abs(1 / dx), math.abs(1 / dy), math.abs(1 / dz)
 	local enter, first = 0, true
+	-- A start on a face does not count as inside, or a point flush with a wall could look through it.
+	local buried = math.abs(from.x - x) < 0.499 and math.abs(from.y - y) < 0.499 and math.abs(from.z - z) < 0.499
 	while true do
 		local leave = math.min(nextX, nextY, nextZ, 1)
 		local height = solid(x, y, z)
 		if height > 0 then
 			local top = y - 0.5 + height
-			local inside = first and from.y < top
+			local inside = first and buried and from.y < top
 			if not inside and math.min(from.y + dy * enter, from.y + dy * leave) < top then
 				return false
 			end
@@ -119,16 +121,6 @@ end
 -- `root` is where the server has the middle of the body, `velocity` how fast it is going, in cells a second,
 -- and `range` how far they may build, in cells.
 function Reach.canReach(root: Point, velocity: Point, cell: Point, range: number, solid: Solid): boolean
-	local open = false
-	for _, face in FACES do
-		if solid(cell.x + face.x, cell.y + face.y, cell.z + face.z) < 1 then
-			open = true
-		end
-	end
-	if not open then
-		return false
-	end
-
 	-- Many lines cross the same cells, so remember what is in them.
 	local seen: { [number]: number } = {}
 	local function cached(x: number, y: number, z: number): number
@@ -141,13 +133,36 @@ function Reach.canReach(root: Point, velocity: Point, cell: Point, range: number
 		return height
 	end
 
+	local openSide: { boolean } = {}
+	for i, face in FACES do
+		openSide[i] = cached(cell.x + face.x, cell.y + face.y, cell.z + face.z) < 1
+	end
+	if not table.find(openSide, true) then
+		return false
+	end
+	local target = point(0, 0, 0)
+
 	local function looksFrom(eye: Point): boolean
 		local x, y, z = cell.x - eye.x, cell.y - eye.y, cell.z - eye.z
 		if x * x + y * y + z * z > range * range then
 			return false
 		end
+		-- A line from outside the cell has to come in through a side that faces the eye and is not built over.
+		if
+			not (
+				(x < -0.5 and openSide[1])
+				or (x > 0.5 and openSide[2])
+				or (y < -0.5 and openSide[3])
+				or (y > 0.5 and openSide[4])
+				or (z < -0.5 and openSide[5])
+				or (z > 0.5 and openSide[6])
+				or (math.abs(x) <= 0.5 and math.abs(y) <= 0.5 and math.abs(z) <= 0.5)
+			)
+		then
+			return false
+		end
 		for _, sample in SAMPLES do
-			local target = point(cell.x + sample.x, cell.y + sample.y, cell.z + sample.z)
+			target.x, target.y, target.z = cell.x + sample.x, cell.y + sample.y, cell.z + sample.z
 			if Reach.clear(eye, target, cached) then
 				return true
 			end
@@ -156,7 +171,11 @@ function Reach.canReach(root: Point, velocity: Point, cell: Point, range: number
 	end
 
 	local function looksFromBody(body: Point): boolean
-		return looksFrom(body) or looksFrom(point(body.x, body.y + HEAD, body.z))
+		if looksFrom(body) then
+			return true
+		end
+		local head = point(body.x, body.y + HEAD, body.z)
+		return Reach.clear(body, head, cached) and looksFrom(head)
 	end
 
 	-- Straight there, or up and then across, or across and then up (a jump around a ledge).
@@ -193,7 +212,9 @@ function Reach.canReach(root: Point, velocity: Point, cell: Point, range: number
 			for _, t in { -SLACK.Seconds * i / steps, SLACK.Seconds * i / steps } do
 				local x, y, z = root.x + vx * t, root.y + vy * t, root.z + vz * t
 				local drop = if math.abs(vy) > 1 then GRAVITY * t * t / 2 else 0
-				for _, at in { point(x, y, z), point(x, y - drop, z) } do
+				-- A fall may also have been cut short or sped up by something since.
+				local low = if vy < -1 then y - drop - SLACK.Down / SIZE / 2 else y - drop
+				for _, at in { point(x, y, z), point(x, y - drop, z), point(x, low, z) } do
 					if couldBeAt(at) and looksFromBody(at) then
 						return true
 					end

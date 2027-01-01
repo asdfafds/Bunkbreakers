@@ -22,7 +22,8 @@ local FACES: { Cell } = {
 }
 
 function BlockWorld.key(cell: Cell): string
-	return `{cell.x},{cell.y},{cell.z}`
+	-- "+ 0" turns -0, which math.round gives just below zero, into 0: otherwise it would name another cell.
+	return `{cell.x + 0},{cell.y + 0},{cell.z + 0}`
 end
 
 function BlockWorld.isCell(cell: Cell): boolean
