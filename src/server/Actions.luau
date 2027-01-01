@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BlockWorld = require(Shared.Rules.BlockWorld)
 local Breaking = require(Shared.Rules.Breaking)
+local Burst = require(Shared.Rules.Burst)
 local Combat = require(Shared.Rules.Combat)
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
@@ -25,6 +26,13 @@ local Actions = {}
 
 local FAILED_ABILITY_WAIT = 0.25
 local ANNOUNCE_GAP = 0.1
+-- After a stall, requests arrive together. This many are taken at once; the average is still one per cooldown.
+local PLACE_BURST = 4
+local BREAK_BURST = 3
+-- Refusing a block that is out of sight is the dear part of placing. Honest players are all but never refused,
+-- so after this many in a row a player gets one check per gap, and the rest are turned away unchecked.
+local REFUSAL_BURST = 12
+local REFUSAL_GAP = 0.25
 
 local function flatAim(value: unknown): Vector3?
 	if typeof(value) ~= "Vector3" then
@@ -45,6 +53,15 @@ local function cellFrom(value: unknown): BlockWorld.Cell?
 	end
 	local cell = { x = value.X, y = value.Y, z = value.Z }
 	return if BlockWorld.isCell(cell) then cell else nil
+end
+
+local function tryBurst(state: Roster.State, action: string, gap: number, burst: number): boolean
+	local now = os.clock()
+	if not Burst.ready(state.cooldowns[action], now, gap, burst) then
+		return false
+	end
+	state.cooldowns[action] = Burst.spend(state.cooldowns[action], now, gap)
+	return true
 end
 
 local function onSwing(player: Player, rawAim: unknown, weapon: unknown)
@@ -107,11 +124,17 @@ local function onPlace(player: Player, rawCell: unknown, block: unknown)
 	if not count or count <= 0 then
 		return
 	end
-	if not Roster.tryUse(state, "place", Config.Build.PlaceCooldown) then
+	if not tryBurst(state, "place", Config.Build.PlaceCooldown, PLACE_BURST) then
 		return
 	end
-	if World.place(cell, block, team, root) then
-		state.inventory.blocks[block] = count - 1
+	local now = os.clock()
+	if Burst.ready(state.cooldowns.refused, now, REFUSAL_GAP, REFUSAL_BURST) then
+		local placed, refused = World.place(cell, block, team, root)
+		if placed then
+			state.inventory.blocks[block] = count - 1
+		elseif refused == "reach" then
+			state.cooldowns.refused = Burst.spend(state.cooldowns.refused, now, REFUSAL_GAP)
+		end
 	end
 	-- Sent on failure too, because the client has already shown the block as spent.
 	Roster.sendInventory(player)
@@ -150,7 +173,7 @@ local function onBreak(player: Player, rawCell: unknown)
 	if (Grid.toWorld(cell) - root.Position).Magnitude > Config.Build.Reach then
 		return
 	end
-	if not Roster.tryUse(state, "break", Config.Build.BreakCooldown) then
+	if not tryBurst(state, "break", Config.Build.BreakCooldown, BREAK_BURST) then
 		return
 	end
 	local target = World.at(cell)

@@ -140,6 +140,24 @@ function Reach.canReach(root: Point, velocity: Point, cell: Point, range: number
 	if not table.find(openSide, true) then
 		return false
 	end
+
+	local vx, vy, vz = velocity.x, velocity.y, velocity.z
+	local speed = math.sqrt(vx * vx + vy * vy + vz * vz)
+	-- NaN and runaway speeds count as standing still or as the fastest thing in the game.
+	if not (speed < math.huge) then
+		vx, vy, vz, speed = 0, 0, 0, 0
+	elseif speed > MAX_SPEED then
+		local scale = MAX_SPEED / speed
+		vx, vy, vz, speed = vx * scale, vy * scale, vz * scale, MAX_SPEED
+	end
+
+	-- Nowhere they could be is near enough, so don't go looking from all those places.
+	local travel = speed * SLACK.Seconds + GRAVITY * SLACK.Seconds * SLACK.Seconds / 2
+	local stray = travel + (SLACK.Side + SLACK.Up + SLACK.Down) / SIZE + HEAD
+	local ox, oy, oz = cell.x - root.x, cell.y - root.y, cell.z - root.z
+	if not (ox * ox + oy * oy + oz * oz <= (range + stray) * (range + stray)) then
+		return false
+	end
 	local target = point(0, 0, 0)
 
 	local function looksFrom(eye: Point): boolean
@@ -195,19 +213,10 @@ function Reach.canReach(root: Point, velocity: Point, cell: Point, range: number
 		return true
 	end
 
-	local vx, vy, vz = velocity.x, velocity.y, velocity.z
-	local speed = math.sqrt(vx * vx + vy * vy + vz * vz)
-	-- NaN and runaway speeds count as standing still or as the fastest thing in the game.
-	if not (speed < math.huge) then
-		vx, vy, vz = 0, 0, 0
-	elseif speed > MAX_SPEED then
-		local scale = MAX_SPEED / speed
-		vx, vy, vz = vx * scale, vy * scale, vz * scale
-	end
 	-- Back and forward along the way they are going, as a straight line and, if rising or falling, as a jump.
 	-- The faster they are, the more places along the way are tried.
 	if speed > 0.5 then
-		local steps = math.clamp(math.ceil(math.min(speed, MAX_SPEED) * SLACK.Seconds / STRIDE), 2, 16)
+		local steps = math.clamp(math.ceil(speed * SLACK.Seconds / STRIDE), 2, 16)
 		for i = 1, steps do
 			for _, t in { -SLACK.Seconds * i / steps, SLACK.Seconds * i / steps } do
 				local x, y, z = root.x + vx * t, root.y + vy * t, root.z + vz * t

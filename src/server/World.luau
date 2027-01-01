@@ -327,12 +327,13 @@ function World.canReach(cell: Cell, root: BasePart): boolean
 end
 
 -- `builder` is the body of the player asking; the game's own building passes none.
-function World.place(cell: Cell, block: string, team: string, builder: BasePart?): boolean
+-- A second result of "reach" says the builder could not have built there.
+function World.place(cell: Cell, block: string, team: string, builder: BasePart?): (boolean, string?)
 	if not rules:canPlace(cell) or blockedByCharacter(cell) then
 		return false
 	end
 	if builder and not World.canReach(cell, builder) then
-		return false
+		return false, "reach"
 	end
 	spawnParts(rules:set({ cell }, block, team, (Config.Blocks :: any)[block].Hp))
 	Signals.BlockPlaced.fire(cell, block, team)
