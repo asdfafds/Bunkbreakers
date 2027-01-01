@@ -10,6 +10,7 @@ local ActiveMap = require(Shared.Maps.Active)
 local Map = ActiveMap.Map
 local Lobby = require(Shared.Maps.Lobby)
 local Reach = require(Shared.Rules.Reach)
+local TextOutline = require(Shared.TextOutline)
 local BedDecor = require(script.Parent.BedDecor)
 local Signals = require(script.Parent.Signals)
 
@@ -139,10 +140,10 @@ local function label(parent: BasePart, text: string, color: Color3): TextLabel
 	textLabel.Size = UDim2.fromScale(1, 1)
 	textLabel.BackgroundTransparency = 1
 	textLabel.TextColor3 = color
-	textLabel.TextStrokeTransparency = 0.4
 	textLabel.Font = Enum.Font.GothamBold
 	textLabel.TextSize = 18
 	textLabel.Text = text
+	TextOutline(textLabel)
 	textLabel.Parent = gui
 	gui.Parent = parent
 	return textLabel
@@ -202,12 +203,22 @@ local function buildMap()
 
 	local scenery = Instance.new("Folder")
 	scenery.Name = "Scenery"
+	local horizon = Instance.new("Model")
+	horizon.Name = "Horizon"
+	horizon.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	for _, decor in Map.Decor do
-		addDecor(decor, "Scenery", scenery, false)
+		-- Scenery as long as a part can be (a sea reaching the horizon) lies beyond the streaming radius.
+		addDecor(
+			decor,
+			"Scenery",
+			if math.max(decor.size.x, decor.size.z) * SIZE >= 2000 then horizon else scenery,
+			false
+		)
 	end
 	for _, piece in Map.Shopkeepers do
 		addDecor(piece, "Scenery", scenery, false)
 	end
+	horizon.Parent = scenery
 	scenery.Parent = mapFolder
 
 	for _, spot in Map.Generators do
