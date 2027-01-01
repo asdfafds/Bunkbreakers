@@ -13,6 +13,7 @@ local SoundBook = require(Shared.SoundBook)
 local Roster = require(script.Parent.Parent.Roster)
 local Round = require(script.Parent.Parent.Round)
 local Signals = require(script.Parent.Parent.Signals)
+local World = require(script.Parent.Parent.World)
 
 local WorldFx = {}
 
@@ -22,6 +23,8 @@ local broken = FxLimit.new(15, 12)
 local struck: { [Player]: FxLimit.FxLimit } = {}
 local ventAt: { [Player]: number } = {}
 local collapsed = false
+local bedHits = FxLimit.new(8, 4)
+local bedHp: { [string]: number } = {}
 
 local function send(player: Player, name: string, data: any)
 	Net.Effect:FireClient(player, name, data)
@@ -70,6 +73,21 @@ local function onBedBroken(team: string, byUserId: number?)
 		end
 	end
 	collapsed = collapsed or collapse
+end
+
+-- Damage has no signal, so watch the beds' health. The final hit is the burst's job.
+-- Only those nearby are told: warning the owners from afar is what the Bed Alarm is sold for.
+local function watchBeds()
+	for _, base in Map.Bases do
+		local entry = World.at(base.bed[1])
+		local hp = if entry and entry.kind == "bed" then entry.hp else nil
+		local before = bedHp[base.team]
+		bedHp[base.team] = hp :: any
+		if hp and before and hp < before and bedHits:take(os.clock()) then
+			local position = bedPosition(base.team) :: Vector3
+			sendNear(position, 90, "FxBedHit", { position = position, team = base.team })
+		end
+	end
 end
 
 -- Round launches from vents without telling anyone, so look for someone on a vent moving at launch speed.
@@ -135,11 +153,16 @@ function WorldFx.start()
 		end
 	end)
 	Signals.Step.on(watchVents)
+	Signals.Step.on(watchBeds)
+	ActiveMap.onChange(function()
+		table.clear(bedHp)
+	end)
 	Signals.PlayerRemoving.on(function(player: Player)
 		struck[player], ventAt[player] = nil, nil
 	end)
 	Signals.WorldReset.on(function()
 		collapsed = false
+		table.clear(bedHp)
 		table.clear(struck)
 		table.clear(ventAt)
 	end)

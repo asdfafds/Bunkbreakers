@@ -38,6 +38,7 @@ end
 local function sound(id: string, speed: number, volume: number, parent: Instance)
 	local played = Instance.new("Sound")
 	played.SoundId = id
+	played.SoundGroup = game:GetService("SoundService"):FindFirstChild("Fx_other") :: SoundGroup?
 	played.PlaybackSpeed = speed
 	played.Volume = volume
 	played.RollOffMaxDistance = 80

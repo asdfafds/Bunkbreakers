@@ -137,6 +137,25 @@ check(#fx("FxVent", mark) == first, "not repeated within the cooldown")
 moveTo(a, H.Vector3.new(0, 30, 40))
 a.Character.HumanoidRootPart.AssemblyLinearVelocity = H.Vector3.zero
 
+-- Hitting a bed: only those close by see and hear it
+local struckBed
+for _, base in Map.Bases do
+	if base.team == teamB then
+		struckBed = base.bed[1]
+	end
+end
+moveTo(a, Grid.toWorld(struckBed) + H.Vector3.new(6, 0, 0))
+moveTo(b, H.Vector3.new(0, 300, 0))
+step(0.2)
+mark = #H.sent + 1
+World.damage(struckBed, 12, teamA)
+step(0.2)
+local hits = fx("FxBedHit", mark)
+check(#hits == 1 and hits[1].to == a, `those nearby only, got {#hits}`)
+check(hits[1] and hits[1].args[2].team == teamB, "whose bed")
+step(1)
+check(#fx("FxBedHit", mark) == 1, "once per blow")
+
 -- A broken bed: everyone, and each knows whether it was theirs
 mark = #H.sent + 1
 H.Round.breakBed(teamB, a)

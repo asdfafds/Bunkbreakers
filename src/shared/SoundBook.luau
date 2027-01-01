@@ -107,6 +107,26 @@ local Book: { [string]: Entry } = {
 	Win = screen(10, 2, tune({ 1.0, 1.26, 1.5, 2.0, 1.5, 2.0, 2.52 }, 0.14, 0.6, "hall")),
 	Loss = screen(10, 2, tune({ 1.0, 0.84, 0.67, 0.5 }, 0.26, 0.6, "hall")),
 
+	Alarm = screen(10, 2, {
+		layer(TAP, 1, 1.6, 0.2, "bright"),
+		layer(TAP, 1, 1.2, 0.2, "bright", 0.22),
+		layer(TAP, 1, 1.6, 0.3, "bright", 0.44),
+	}),
+	-- Someone is hitting a bed.
+	BedHit = world(4, 0.15, 90, { varied(THUD, 0.8, 0.9, 0.3, "crunch"), varied(TAP, 0.45, 0.8, 0.2, "hall") }),
+
+	Eat = world(2, 0.3, 50, { varied(STEPS, 0.7, 2.2, 0.3, "crunch"), layer(TAP, 0.25, 2.4, 0.2, "hall", 0.2) }),
+	Potion = screen(4, 0.3, tune({ 1.0, 1.5, 2.25 }, 0.07, 0.35, "bright")),
+	Shot = world(2, 0.05, 90, { varied(JUMP, 0.5, 2.4, 0.2, "air"), varied(TAP, 0.2, 0.7, 0.1) }),
+	ArrowStick = world(1, 0.05, 60, { varied(THUD, 0.35, 2.6, 0.12, "crunch") }),
+	Fireball = world(3, 0.1, 100, { varied(WIND, 0.8, 2.6, 0.6, "crunch") }),
+	Fuse = world(3, 0.1, 80, { varied(TAP, 0.5, 1.8, 0.12, "crunch"), layer(TAP, 0.5, 1.8, 0.12, "crunch", 0.3) }),
+	PearlThrow = world(3, 0.1, 80, { varied(RUSTLE, 0.6, 2.8, 0.25, "air") }),
+	PearlArrive = world(3, 0.1, 80, { layer(TAP, 0.6, 0.8, 0.25, "hall"), layer(TAP, 0.6, 1.6, 0.4, "hall", 0.08) }),
+	Orb = screen(3, 0.1, { layer(TAP, 0.3, 2.4, 0.2, "hall"), layer(TAP, 0.3, 3.2, 0.3, "hall", 0.06) }),
+	Pinged = screen(4, 0.5, { layer(TAP, 0.45, 1.8, 0.2, "hall"), layer(TAP, 0.35, 1.8, 0.4, "hall", 0.18) }),
+	Respawn = screen(6, 1, tune({ 1.5, 2.0 }, 0.08, 0.4, "hall")),
+
 	Ability = screen(5, 0.3, { layer(RUSTLE, 0.6, 1.9, 0.35, "air"), layer(WIND, 0.3, 2.4, 0.3, "air") }),
 	Vent = world(3, 0.3, 90, { varied(WIND, 0.9, 1.8, 0.8, "air"), varied(JUMP, 0.6, 0.6, 0.4) }),
 }
