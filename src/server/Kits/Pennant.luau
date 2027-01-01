@@ -1,11 +1,12 @@
 --!strict
 -- Quartermaster's ability: a pennant planted at your feet that pays teammates standing near it a little
--- silver. Enemies cut it down with a sword or hammer.
+-- silver. Enemies cut it down with a sword, hammer or arrows, or blow it up.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Combat = require(Shared.Rules.Combat)
 local Config = require(Shared.Config)
 local Grid = require(Shared.Grid)
+local Hittables = require(script.Parent.Parent.Hittables)
 local Inventory = require(Shared.Rules.Inventory)
 local Net = require(Shared.Net)
 local Roster = require(script.Parent.Parent.Roster)
@@ -30,6 +31,7 @@ type Pennant = {
 	age: number,
 	nextPay: number,
 	paid: { [Player]: number },
+	unlist: () -> (),
 }
 
 local pennants: { [Player]: Pennant } = {}
@@ -112,6 +114,7 @@ local function remove(owner: Player, how: string)
 	local pennant = pennants[owner]
 	if pennant then
 		pennants[owner] = nil
+		pennant.unlist()
 		pennant.model:Destroy()
 		Net.Effect:FireAllClients("KitPennantFall", { position = pennant.middle, how = how })
 	end
@@ -120,6 +123,20 @@ end
 local function clear()
 	for owner in table.clone(pennants) do
 		remove(owner, "gone")
+	end
+end
+
+local function damage(pennant: Pennant, amount: number)
+	-- It may already be gone, or replaced, by the time a hit lands.
+	if pennants[pennant.owner] ~= pennant then
+		return
+	end
+	pennant.health -= amount
+	if pennant.health <= 0 then
+		remove(pennant.owner, "cut")
+	else
+		pennant.pips.Text = pipText(pennant.health)
+		Net.Effect:FireAllClients("KitPennantHit", { position = pennant.middle })
 	end
 end
 
@@ -167,19 +184,13 @@ Signals.Swung.on(function(player: Player, aim: Vector3)
 	local walls = RaycastParams.new()
 	walls.FilterType = Enum.RaycastFilterType.Include
 	walls.FilterDescendantsInstances = World.Folders
-	for owner, pennant in table.clone(pennants) do
+	for _, pennant in table.clone(pennants) do
 		if
 			pennant.team ~= team
 			and Combat.reachTo(root.Position, aim, pennant.middle)
 			and not workspace:Raycast(root.Position, pennant.middle - root.Position, walls)
 		then
-			pennant.health -= if state.equipped == "hammer" then 2 else 1
-			if pennant.health <= 0 then
-				remove(owner, "cut")
-			else
-				pennant.pips.Text = pipText(pennant.health)
-				Net.Effect:FireAllClients("KitPennantHit", { position = pennant.middle })
-			end
+			damage(pennant, if state.equipped == "hammer" then 2 else 1)
 		end
 	end
 end)
@@ -204,7 +215,17 @@ return function(player: Player, root: BasePart, team: string): boolean
 	local top = Grid.toWorld(under).Y + Config.CellSize / 2
 	local floor = Vector3.new(root.Position.X, top, root.Position.Z)
 	local model, pips = build(team, floor)
-	pennants[player] = {
+	local pennant: Pennant
+	local unlist = Hittables.add({
+		team = team,
+		position = floor + Vector3.new(0, 3, 0),
+		radius = 1,
+		aimable = true,
+		hit = function(amount: number)
+			damage(pennant, amount)
+		end,
+	})
+	pennant = {
 		owner = player,
 		team = team,
 		under = under,
@@ -215,7 +236,9 @@ return function(player: Player, root: BasePart, team: string): boolean
 		age = 0,
 		nextPay = PAY_EVERY,
 		paid = {},
+		unlist = unlist,
 	}
+	pennants[player] = pennant
 	Net.Effect:FireAllClients("KitPennantUp", { position = floor })
 	return true
 end

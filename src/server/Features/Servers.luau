@@ -93,6 +93,7 @@ function Servers.lobby(backend: ServerServices.Backend)
 		end
 		up = value
 		Round.held = value
+		workspace:SetAttribute("QueueLobby", value) -- Features/LobbyPractice
 		if not value then
 			queue:clear("Matchmaking isn't available right now. You can play here instead.")
 		end

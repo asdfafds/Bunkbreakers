@@ -315,6 +315,7 @@ export type Layout = {
 	practiceScale: number,
 	rects: { [string]: Rect },
 	card: Lobby?, -- between matches, how the vote card is split up
+	window: Rect?, -- and where the wardrobe opens
 }
 
 -- Everything on screen for someone alive in a match. `alarm` leaves room for the bed alarm banner.
@@ -475,10 +476,37 @@ function HudLayout.lobbyScreen(screen: Screen, boxes: boolean?): Layout
 		end
 		taken.rank = rects.rank
 	end
+	rects.wardrobe = freeSpot(screen, 112, 40, values(taken))
+	taken.wardrobe = rects.wardrobe
 	local y = rects.top.y + rects.top.h + 4
 	rects.notices = noticeArea(screen, y, width / 2, math.min(460, top.width), NOTICE_HEIGHTS, values(taken))
 	local bar = HudLayout.hotbar(1, width, height, screen.touch)
-	return { top = top, bar = bar, practiceScale = 1, rects = rects, card = card }
+	local window = HudLayout.wardrobe(screen)
+	return { top = top, bar = bar, practiceScale = 1, rects = rects, card = card, window = window }
+end
+
+-- The wardrobe covers the lobby panels while it is open, but not the chat, and stays left of Roblox's player
+-- list, which is drawn over everything: centred, else beside the chat, else under it.
+function HudLayout.wardrobe(screen: Screen): Rect
+	local width, height = screen.width, screen.height
+	local edge = playerListEdge(screen)
+	if edge < 316 then
+		edge = width
+	end
+	local w, h = math.min(420, edge - 16), math.min(420, height - 16)
+	local x, y = math.min((width - w) / 2, edge - w - 8), (height - h) / 2
+	local right, bottom = screen.chatRight, screen.chatBottom
+	if right > 0 and bottom > 0 and x < right + 6 and y < bottom + 6 then
+		local beside = edge - right - 14
+		if beside >= 300 then
+			w = math.min(w, beside)
+			x = math.clamp(x, right + 6, edge - w - 8)
+		else
+			h = math.max(200, math.min(h, height - bottom - 14))
+			y = math.max(y, bottom + 6)
+		end
+	end
+	return rect(x, y, w, h)
 end
 
 -- A ghost's panel, its two powers, and on touch its own stick and up and down buttons.

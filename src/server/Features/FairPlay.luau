@@ -10,8 +10,10 @@ local Grid = require(Shared.Grid)
 local Net = require(Shared.Net)
 local Rules = require(Shared.Rules.FairPlay)
 local Roster = require(script.Parent.Parent.Roster)
+local Round = require(script.Parent.Parent.Round)
 local Signals = require(script.Parent.Parent.Signals)
 local Targets = require(script.Parent.Parent.Targets)
+local World = require(script.Parent.Parent.World)
 
 local CHECK_EVERY = 1
 -- Lag, falls and teleports put an honest request this far beyond reach at the very most.
@@ -19,6 +21,7 @@ local FAR = 40
 
 local trackers: { [Player]: Rules.Tracker } = {}
 local aims: { [Player]: Vector3 } = {}
+local nextShot: { [Player]: number } = {}
 local record: Folder
 
 local function tracker(player: Player): Rules.Tracker?
@@ -71,6 +74,65 @@ local function onShoot(player: Player, bowId: unknown, aim: unknown)
 	local t = tracker(player)
 	if t then
 		Rules.attack(t, os.clock(), bowId :: string, bow.Cooldown)
+	end
+	local state, team = Roster.get(player), Round.activeTeam(player)
+	local _, root = Roster.body(player)
+	-- One sample a reload: clicking again while it reloads must not count one good aim twice.
+	if not (t and state and team and root) or state.equipped ~= bowId or os.clock() < (nextShot[player] or 0) then
+		return
+	end
+	nextShot[player] = os.clock() + bow.Cooldown - Config.Arrow.EarlyAllowance
+	local from = root.Position + Vector3.new(0, Config.Arrow.EyeHeight, 0)
+	local best: number? = nil
+	for _, other in Targets.all() do
+		if other.team ~= team and not other.isProtected then
+			local velocity = other.root.AssemblyLinearVelocity
+			local off = velocity
+				and Rules.leadError(
+					from,
+					aim :: Vector3,
+					bow.Speed,
+					Config.Arrow.Gravity,
+					other.root.Position,
+					velocity
+				)
+			if off and (not best or off < best) then
+				best = off
+			end
+		end
+	end
+	if best then
+		Rules.shot(t, best)
+	end
+end
+
+-- The server already refuses hits through walls, so what gives away seeing through them is aim that
+-- keeps finding the people behind. Rays are only cast for the few roughly in front.
+local function onSwung(player: Player, aim: Vector3)
+	aims[player] = aim
+	local t, team = tracker(player), Round.activeTeam(player)
+	local _, root = Roster.body(player)
+	if not (t and team and root) or Rules.swung(t, os.clock(), aim.X, aim.Z) < 3 then
+		return
+	end
+	local walls: RaycastParams? = nil
+	for _, other in Targets.all() do
+		local offset = other.root.Position - root.Position
+		local flat = Vector3.new(offset.X, 0, offset.Z)
+		if other.team ~= team and flat.Magnitude >= 6 and flat.Magnitude <= 60 then
+			local off = math.deg(math.acos(math.clamp(flat.Unit:Dot(aim), -1, 1)))
+			if off <= 15 then
+				if not walls then
+					local params = RaycastParams.new()
+					params.FilterType = Enum.RaycastFilterType.Include
+					params.FilterDescendantsInstances = World.Folders
+					walls = params
+				end
+				if workspace:Raycast(root.Position, offset, walls) then
+					Rules.behindWall(t, off)
+				end
+			end
+		end
 	end
 end
 
@@ -146,9 +208,7 @@ return {
 			end)
 		end
 
-		Signals.Swung.on(function(player: Player, aim: Vector3)
-			aims[player] = aim
-		end)
+		Signals.Swung.on(onSwung)
 		Signals.Hit.on(onHit)
 		Signals.Step.on(function(dt: number)
 			sinceCheck += dt
@@ -170,6 +230,7 @@ return {
 		Signals.PlayerRemoving.on(function(player: Player)
 			trackers[player] = nil
 			aims[player] = nil
+			nextShot[player] = nil
 			record:SetAttribute(key(player), nil)
 		end)
 	end,
