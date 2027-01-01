@@ -65,14 +65,23 @@ hit(spot)
 local part = H.workspace.Blocks.lumber
 check(part:GetAttribute("Hp") == 55 and part:GetAttribute("MaxHp") == 60, "attributes follow damage")
 
--- Spam: only one hit per cooldown
+-- Spam: a burst of three at most (late requests arrive together), then one hit per cooldown
 step(1)
 for _ = 1, 30 do
 	send(a, "Break", vec(spot))
 end
-check(World.at(spot).hp == 50, "spam counts once")
+check(World.at(spot).hp == 40, "spam gets one burst")
+for _ = 1, 10 do
+	step(0.1)
+	for _ = 1, 5 do
+		send(a, "Break", vec(spot))
+	end
+end
+local spammed = (40 - World.at(spot).hp) / 5
+check(spammed >= 3 and spammed <= 4, `a second of spam gets the normal rate, got {spammed}`)
 
 -- Junk and reach
+local untouched = World.at(spot).hp
 step(1)
 for _, junk in
 	{
@@ -91,7 +100,7 @@ do
 end
 H.moveTo(a, Grid.toWorld(spot) + H.Vector3.new(0, 0, Config.Build.Reach + 0.5))
 hit(spot)
-check(World.at(spot).hp == 50, "junk and far requests do nothing")
+check(World.at(spot).hp == untouched, "junk and far requests do nothing")
 World.damage(spot, 1e9, theirs)
 
 -- Beds: a covered one can't be hit, an opened one can, your own never

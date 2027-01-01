@@ -141,7 +141,15 @@ end
 
 function Match.playerLeft(self: Match, player: number): { Event }
 	local events: { Event } = {}
+	local member = self.members[player]
 	self.members[player] = nil
+	-- A team with nobody left is gone, bed and all.
+	if member and self.phase == "Playing" and not self.practice then
+		if self.beds[member.team] and self:aliveCount(member.team) == 0 then
+			self.beds[member.team] = false
+			table.insert(events, { type = "TeamLeft", team = member.team })
+		end
+	end
 	checkWin(self, events)
 	return events
 end

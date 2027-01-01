@@ -187,10 +187,10 @@ local function spawnAt(player: Player, position: Vector3, team: string?)
 			local ok, message = pcall(function()
 				player:LoadCharacterAsync()
 			end)
-			if not ok then
+			if not ok and player.Parent then
 				warn(`Could not spawn {player.Name}: {message}`)
 				task.wait(1)
-			elseif spawnTargets[player] == target then
+			elseif ok and spawnTargets[player] == target then
 				spawnTargets[player] = nil
 				local character = player.Character
 				if character then
@@ -322,6 +322,10 @@ local handlers: { [string]: (Match.Event) -> () } = {
 			notice(`{nameOf(event.by)} broke the {event.team} bed!`, event.team)
 		end
 		Signals.BedBroken.fire(event.team, event.by)
+	end,
+	TeamLeft = function(event)
+		World.removeBed(event.team :: string)
+		notice(`The {event.team} team has left`, event.team)
 	end,
 	BedsCollapsed = function()
 		notice("All beds have collapsed. No more respawns!")
