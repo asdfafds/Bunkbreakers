@@ -16,6 +16,7 @@ local NAMES = {
 	"UseItem", -- (itemId: string, aim: Vector3 unit)
 	"GiveRed", -- (toUserId: number, count: number)
 	"VoteMode", -- (modeId: string)
+	"VoteMap", -- (choice: string) a map id on offer, or "random"
 	"SetPractice", -- (kind: string) which practice activity to run
 	"PickBedColor", -- (colorId: string)
 	"GhostMove", -- (direction: Vector3)
@@ -30,6 +31,7 @@ local NAMES = {
 	"AbilityUsed", -- (cooldown: number)
 	"Effect", -- (name: string, data: any) one-off sights and sounds; see client/Effects.luau
 	"Votes", -- ({ [modeId]: number }, chosen: string)
+	"MapVotes", -- (state: any) the maps on offer, the tally, your vote and the locked map
 	"BedColor", -- (state: any) your pick, and what your team's bed is using
 	"Practice", -- (state: any)
 	"GhostState", -- (state: any) ghost info for the ghost themself

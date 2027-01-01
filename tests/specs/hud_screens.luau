@@ -112,7 +112,13 @@ for _, size in screens do
 			slots = 3,
 		}
 		local where = `{size.name}, chat {chat[1]}`
-		judge(where .. " lobby", screen, HudLayout.lobby(screen).rects, HudLayout.reserved(screen))
+		local lobby = HudLayout.lobbyScreen(screen)
+		judge(where .. " lobby", screen, lobby.rects, HudLayout.reserved(screen))
+		-- The vote card is one of those rects: wide enough for what it says it holds.
+		local card = assert(lobby.card)
+		check(lobby.rects.vote.w == card.width and lobby.rects.vote.h == card.height, where .. ": card size")
+		check(card.mapWidth <= card.width and card.modeWidth <= card.width, where .. ": columns spill out")
+		check(card.width >= 110, where .. ": card too narrow")
 		judge(where .. " ghost", screen, HudLayout.ghost(screen), HudLayout.reserved(screen))
 	end
 end
@@ -121,7 +127,7 @@ end
 for _, bad in { { 0, 0 }, { 1, 5000 }, { 5000, 1 }, { 200, 200 } } do
 	local screen = { width = bad[1], height = bad[2], touch = true, chatRight = 9999, chatBottom = 9999, slots = 0 }
 	HudLayout.play(screen, true)
-	HudLayout.lobby(screen)
+	HudLayout.lobbyScreen(screen)
 	HudLayout.ghost(screen)
 end
 

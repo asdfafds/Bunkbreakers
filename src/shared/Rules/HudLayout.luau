@@ -185,6 +185,41 @@ function HudLayout.top(width: number, chatRight: number, chatBottom: number, rig
 	}
 end
 
+export type Lobby = {
+	left: number,
+	y: number, -- the middle of the card
+	wide: boolean, -- both votes side by side; otherwise one at a time behind tabs
+	width: number,
+	height: number,
+	modeWidth: number,
+	mapWidth: number,
+}
+
+local LOBBY_LEFT = 230 -- the kit picker ends at 222
+local LOBBY_HEIGHT = 236 -- as tall as the kit picker
+local MODE_WIDTH, MAP_WIDTH, COLUMN_GAP = 137, 150, 6
+
+-- The card holding the lobby votes, level with the kit picker (which moves down to clear the chat).
+function HudLayout.lobby(width: number, height: number, chatRight: number, chatBottom: number): Lobby
+	local half = LOBBY_HEIGHT / 2
+	local y = height / 2
+	if chatRight > 12 then
+		y = math.max(y, math.min(chatBottom + 8 + half, height - half - 4))
+	end
+	local both = MODE_WIDTH + COLUMN_GAP + MAP_WIDTH
+	local wide = width >= LOBBY_LEFT + both + 8
+	local narrow = math.clamp(width - LOBBY_LEFT - 4, 110, MODE_WIDTH)
+	return {
+		left = LOBBY_LEFT,
+		y = math.floor(y),
+		wide = wide,
+		width = if wide then both else narrow,
+		height = LOBBY_HEIGHT,
+		modeWidth = if wide then MODE_WIDTH else narrow,
+		mapWidth = if wide then MAP_WIDTH else narrow,
+	}
+end
+
 local function playerListEdge(screen: Screen): number
 	-- Hidden while practising, and closed by default on phones.
 	if screen.practice or isSmall(screen.width, screen.height) then
@@ -254,6 +289,7 @@ export type Layout = {
 	bar: Hotbar,
 	practiceScale: number,
 	rects: { [string]: Rect },
+	card: Lobby?, -- between matches, how the vote card is split up
 }
 
 -- Everything on screen for someone alive in a match. `alarm` leaves room for the bed alarm banner.
@@ -341,8 +377,8 @@ function HudLayout.play(screen: Screen, alarm: boolean?, bedColor: boolean?): La
 	return { top = top, bar = bar, practiceScale = practiceScale, rects = rects }
 end
 
--- Between matches: kit picker, mode vote and the bed colour button, side by side.
-function HudLayout.lobby(screen: Screen): Layout
+-- Between matches: the kit picker, the vote card and the bed colour button, side by side.
+function HudLayout.lobbyScreen(screen: Screen): Layout
 	local width, height = screen.width, screen.height
 	local taken = HudLayout.reserved(screen)
 	local rects: { [string]: Rect } = {}
@@ -351,20 +387,24 @@ function HudLayout.lobby(screen: Screen): Layout
 	rects.top = rect(top.left, top.top, top.width, 26)
 	taken.top = rects.top
 
-	-- Kit 210x236, vote 137x236 eight to its right, and the button below the kit or beside the vote.
-	local kitW, voteW, h, buttonW, buttonH = 210, 137, 236, 112, 40
-	local pair = kitW + 8 + voteW
+	-- Kit 210x236, the card eight to its right, and the button below the kit or beside the card.
+	local kitW, h, buttonW, buttonH = LOBBY_LEFT - 20, LOBBY_HEIGHT, 112, 40
 	local spots = {}
-	local xs = { 12, 112, 188, screen.chatRight + 8 }
+	local cards: { Lobby } = {}
 	local middle = math.max(34, (height - h - 6 - buttonH) / 2)
 	for _, y in { middle, 34, screen.chatBottom + 8, height - h - 4 } do
-		for _, x in xs do
-			table.insert(spots, rect(x, y, pair, h))
+		for _, x in { 12, 112, 188, screen.chatRight + 8 } do
+			-- The card splits by the room to the right of wherever the kit picker starts.
+			local card = HudLayout.lobby(width - (x - 12), height, 0, 0)
+			table.insert(spots, rect(x, y, LOBBY_LEFT - 12 + card.width, h))
+			table.insert(cards, card)
 		end
 	end
 	local group = first(spots, values(taken), width, height)
+	local card = cards[table.find(spots, group) :: number]
+	local pair = group.w
 	rects.kit = rect(group.x, group.y, kitW, h)
-	rects.vote = rect(group.x + kitW + 8, group.y, voteW, h)
+	rects.vote = rect(group.x + LOBBY_LEFT - 12, group.y, card.width, h)
 	taken.kit, taken.vote = rects.kit, rects.vote
 	rects.bedColor = first({
 		rect(group.x, group.y + h + 6, buttonW, buttonH),
@@ -378,7 +418,8 @@ function HudLayout.lobby(screen: Screen): Layout
 	taken.sound = rects.sound
 	local y = rects.top.y + rects.top.h + 4
 	rects.notices = noticeArea(screen, y, width / 2, math.min(460, top.width), NOTICE_HEIGHTS, values(taken))
-	return { top = top, bar = HudLayout.hotbar(1, width, height, screen.touch), practiceScale = 1, rects = rects }
+	local bar = HudLayout.hotbar(1, width, height, screen.touch)
+	return { top = top, bar = bar, practiceScale = 1, rects = rects, card = card }
 end
 
 -- A ghost's panel, its two powers, and on touch its own stick and up and down buttons.

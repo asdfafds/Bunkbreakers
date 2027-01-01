@@ -99,6 +99,11 @@ function Round.time(): number
 	return if match.phase == "Playing" then match.timer else 0
 end
 
+-- Seconds left before the match starts, or nil when no countdown is running.
+function Round.countdown(): number?
+	return if match.phase == "Countdown" then match.timer else nil
+end
+
 function Round.bedUp(team: string): boolean
 	return match.beds[team] == true
 end
