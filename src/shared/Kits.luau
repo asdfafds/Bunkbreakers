@@ -25,10 +25,24 @@ local Kits: { [string]: Kit } = {
 		Cooldown = 20,
 		Price = 0,
 	},
+	lookout = {
+		Name = "Lookout",
+		Ability = "Signal Flare",
+		Description = "Show nearby enemies to your team. They are warned.",
+		Cooldown = 24,
+		Price = 40,
+	},
+	bramble = {
+		Name = "Bramble",
+		Ability = "Thorn Patch",
+		Description = "Lay thorns that slow enemies. Two at most.",
+		Cooldown = 12,
+		Price = 60,
+	},
 }
 
 return {
 	ById = Kits,
-	Order = { "bulwark", "gust", "mender" },
+	Order = { "bulwark", "gust", "mender", "lookout", "bramble" },
 	Default = "bulwark",
 }

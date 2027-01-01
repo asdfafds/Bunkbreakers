@@ -63,9 +63,11 @@ local function endBoost(player: Player)
 		return
 	end
 	boosts[player] = nil
-	-- Left alone if something else has set the speed since. Roblox stores it less precisely than Luau.
+	-- If something else has changed the speed since (thorns), take back only the potion's share.
 	if math.abs(boost.humanoid.WalkSpeed - boost.boosted) < 0.01 then
 		boost.humanoid.WalkSpeed = boost.base
+	else
+		boost.humanoid.WalkSpeed /= ITEMS.speed.Multiplier
 	end
 	Net.Effect:FireClient(player, "Speed", { seconds = 0 })
 	Net.Effect:FireAllClients("SpeedAura", { userId = player.UserId, seconds = 0 })
@@ -77,10 +79,13 @@ local function drink(player: Player, state: Roster.State, humanoid: Humanoid)
 	end
 	local boost = boosts[player]
 	-- Drinking again only restarts the clock, so the speed never stacks.
-	local base = if boost and boost.humanoid == humanoid then boost.base else humanoid.WalkSpeed
-	local boosted = base * ITEMS.speed.Multiplier
-	humanoid.WalkSpeed = boosted
-	boosts[player] = { humanoid = humanoid, base = base, boosted = boosted, ends = os.clock() + ITEMS.speed.Seconds }
+	if not boost or boost.humanoid ~= humanoid then
+		local base = humanoid.WalkSpeed
+		humanoid.WalkSpeed = base * ITEMS.speed.Multiplier
+		boost = { humanoid = humanoid, base = base, boosted = base * ITEMS.speed.Multiplier, ends = 0 }
+	end
+	boost.ends = os.clock() + ITEMS.speed.Seconds
+	boosts[player] = boost
 	Net.Effect:FireClient(player, "Speed", { seconds = ITEMS.speed.Seconds })
 	Net.Effect:FireAllClients("SpeedAura", { userId = player.UserId, seconds = ITEMS.speed.Seconds })
 end

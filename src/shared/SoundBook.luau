@@ -129,6 +129,16 @@ local Book: { [string]: Entry } = {
 
 	Ability = screen(5, 0.3, { layer(RUSTLE, 0.6, 1.9, 0.35, "air"), layer(WIND, 0.3, 2.4, 0.3, "air") }),
 	Vent = world(3, 0.3, 90, { varied(WIND, 0.9, 1.8, 0.8, "air"), varied(JUMP, 0.6, 0.6, 0.4) }),
+
+	-- Kit abilities, one sound each.
+	KitRampart = world(3, 0.2, 90, { varied(THUD, 0.8, 0.7, 0.4, "crunch"), layer(THUD, 0.6, 0.9, 0.3, "deep", 0.1) }),
+	KitGust = world(4, 0.2, 100, { varied(WIND, 1, 3.2, 0.7, "air"), layer(JUMP, 0.5, 1.4, 0.3, "air") }),
+	KitMend = world(4, 0.3, 80, tune({ 1.0, 1.25, 1.5 }, 0.12, 0.5, "hall")),
+	KitFlare = world(6, 0.3, 300, { layer(WIND, 0.7, 3.5, 0.5, "bright"), layer(BOOM, 0.4, 2.2, 0.6, "bright", 0.5) }),
+	KitSpotted = screen(8, 0.5, tune({ 2.0, 1.5, 2.0 }, 0.14, 0.55, "crunch")),
+	KitThorns = world(3, 0.2, 70, { varied(RUSTLE, 0.8, 1.4, 0.35, "crunch") }),
+	KitThornsHit = world(4, 0.3, 80, { varied(RUSTLE, 0.9, 2.6, 0.25, "crunch"), layer(TAP, 0.4, 0.7, 0.2, "crunch") }),
+	KitThornsBroken = world(3, 0.2, 70, { varied(RUSTLE, 0.9, 1.8, 0.3, "deep"), varied(THUD, 0.4, 1.6, 0.2) }),
 }
 
 return Book

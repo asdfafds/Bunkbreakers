@@ -214,12 +214,21 @@ local kitPanel = make("Frame", {
 }, screen)
 round(kitPanel, 10)
 text(kitPanel, { Size = UDim2.new(1, 0, 0, 32), Text = "Choose your kit" })
+-- Scrolls, because there are more kits than fit.
+local kitList = make("ScrollingFrame", {
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Position = UDim2.fromOffset(0, 34),
+	Size = UDim2.new(1, 0, 1, -38),
+	CanvasSize = UDim2.fromOffset(0, #Kits.Order * 66),
+	ScrollBarThickness = 5,
+}, kitPanel)
 local kitButtons: { [string]: TextButton } = {}
 for i, id in Kits.Order do
 	local kit = Kits.ById[id]
-	kitButtons[id] = button(kitPanel, {
+	kitButtons[id] = button(kitList, {
 		Size = UDim2.new(1, -16, 0, 60),
-		Position = UDim2.fromOffset(8, 34 + (i - 1) * 66),
+		Position = UDim2.fromOffset(8, (i - 1) * 66),
 		Text = `{kit.Name}\n{kit.Description}`,
 		TextSize = 12,
 	}, function()
