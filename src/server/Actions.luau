@@ -65,6 +65,7 @@ local function onSwing(player: Player, rawAim: unknown, weapon: unknown)
 		return
 	end
 	state.protectedUntil = 0 -- attacking gives up spawn protection
+	Signals.Swung.fire(player, aim)
 
 	local walls = RaycastParams.new()
 	walls.FilterType = Enum.RaycastFilterType.Include

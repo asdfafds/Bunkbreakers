@@ -45,6 +45,14 @@ local function sendPowers(player: Player, ghost: Ghosts.Ghost)
 	})
 end
 
+-- At most one a second, or a flood of requests would be answered one for one.
+local function refuse(player: Player, message: string)
+	local state = Roster.get(player)
+	if state and Roster.tryUse(state, "ghostNotice", 1) then
+		Net.Notice:FireClient(player, message)
+	end
+end
+
 -- The ghost and the enemy, only if this request is one a ghost may make right now.
 local function validate(player: Player, targetId: unknown, range: number): (Ghosts.Ghost?, Targets.Target?)
 	local ghost = Ghosts.get(player)
@@ -60,7 +68,7 @@ local function validate(player: Player, targetId: unknown, range: number): (Ghos
 		return nil, nil
 	end
 	if (target.root.Position - ghost.root.Position).Magnitude > range then
-		Net.Notice:FireClient(player, "Too far away")
+		refuse(player, "Too far away")
 		return nil, nil
 	end
 	return ghost, target
@@ -74,7 +82,7 @@ local function ping(player: Player, targetId: unknown)
 	end
 	local key = `{ghost.team}:{target.id}`
 	if os.clock() < (pingedUntil[key] or 0) then
-		Net.Notice:FireClient(player, "A teammate's ghost already pinged them")
+		refuse(player, "A teammate's ghost already pinged them")
 		return
 	end
 	if not Roster.tryUse(state, "ghostPing", SETTINGS.PingCooldown) then

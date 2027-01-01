@@ -25,6 +25,7 @@ return {
 	PlayerSpawned = signal(), -- (player, team: string?) character is in place; team is nil in the lobby
 	PlayerDied = signal(), -- (player, killerUserId: number?, final: boolean)
 	PlayerRemoving = signal(), -- (player)
+	Swung = signal(), -- (player, aim: Vector3 flat unit) a melee swing that passed its checks, before damage
 	BedBroken = signal(), -- (team: string, byUserId: number?)
 	Hit = signal(), -- (target: Targets.Target, attacker: Player?, damage: number, source: string)
 	BlockPlaced = signal(), -- (cell, kind: string, team: string)

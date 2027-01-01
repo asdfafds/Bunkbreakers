@@ -81,7 +81,12 @@ end
 return {
 	start = function()
 		Net.VoteMode.OnServerEvent:Connect(onVote)
-		Net.Ready.OnServerEvent:Connect(sendTo)
+		Net.Ready.OnServerEvent:Connect(function(player)
+			local state = Roster.get(player)
+			if state and Roster.tryUse(state, "voteReady", 1) then
+				sendTo(player)
+			end
+		end)
 		Signals.MatchStarted.on(function()
 			lastPlayed = Round.mode().Id
 			table.clear(votes)
