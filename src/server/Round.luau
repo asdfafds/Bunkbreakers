@@ -28,6 +28,10 @@ type Mode = { Id: string, Name: string, TeamSize: number }
 local Round = {
 	-- A feature can take over what happens after a final death. Return true to stop the usual trip to the lobby.
 	outHandler = nil :: ((player: Player, team: string) -> boolean)?,
+	-- Hooks for separate match servers (Features/Servers). All unused on an ordinary server.
+	held = false, -- true stops a countdown from starting
+	fixedMap = nil :: string?, -- the only map setMap may change to
+	plan = nil :: (() -> ({ [number]: string }, string))?, -- who is on which team, and the mode
 }
 
 local match = Match.new()
@@ -262,7 +266,13 @@ local function start()
 		local j = math.random(i)
 		ids[i], ids[j] = ids[j], ids[i]
 	end
-	match:begin(Match.assignTeams(ids, mode.TeamSize))
+	if Round.plan then
+		local assignment, id = Round.plan()
+		mode = modeById(id) or mode
+		match:begin(assignment)
+	else
+		match:begin(Match.assignTeams(ids, mode.TeamSize))
+	end
 	takeSeats()
 	World.reset(match.beds)
 	for _, team in Config.Teams do
@@ -544,7 +554,7 @@ function Round.setMap(id: string): boolean
 	if Map.Id == id then
 		return true
 	end
-	if not ActiveMap.use(id) then
+	if (Round.fixedMap and id ~= Round.fixedMap) or not ActiveMap.use(id) then
 		return false
 	end
 	World.rebuild()
@@ -574,7 +584,8 @@ function Round.run()
 	local sinceBroadcast = 0
 	RunService.Heartbeat:Connect(function(dt)
 		local phase = match.phase
-		handle(match:step(dt, #Players:GetPlayers(), minPlayers, COUNTDOWN))
+		local waiting = if Round.held then 0 else #Players:GetPlayers()
+		handle(match:step(dt, waiting, minPlayers, COUNTDOWN))
 		stepHazards()
 		Signals.Step.fire(dt)
 		if match.phase == "Playing" then

@@ -353,6 +353,8 @@ local function layout()
 		slots = math.min(#State.slots(), MAX_SLOTS) + 1,
 		practice = if practice and practice.Visible then if practice.Panel.Visible then "open" else "closed" else nil,
 	}
+	local queue = screen:FindFirstChild("QueuePanel") :: any
+	info.queue = queue ~= nil and queue.Visible
 	local alarm, bedColor = screen:FindFirstChild("AlarmBanner") :: any, screen:FindFirstChild("BedColorButton") :: any
 	local placed = if lobby
 		then HudLayout.lobbyScreen(info, teamRow.Visible)
@@ -369,6 +371,7 @@ local function layout()
 	noticeLines = math.clamp(area.h // 22, 1, 5)
 
 	move("Mute", rects.sound)
+	move("QueuePanel", rects.queue)
 	move("BedColorButton", rects.bedColor)
 	if rects.kit then
 		move("KitPanel", rects.kit)
@@ -428,7 +431,12 @@ end
 
 -- Panels whose coming and going changes where other things fit.
 local function watch(added: Instance)
-	if added.Name == "Practice" or added.Name == "AlarmBanner" or added.Name == "BedColorButton" then
+	if
+		added.Name == "Practice"
+		or added.Name == "AlarmBanner"
+		or added.Name == "BedColorButton"
+		or added.Name == "QueuePanel"
+	then
 		local panel = added:FindFirstChild("Panel")
 		for _, target in { added, panel } do
 			(target :: GuiObject):GetPropertyChangedSignal("Visible"):Connect(layoutSoon)
