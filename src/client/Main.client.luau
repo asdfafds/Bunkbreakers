@@ -36,6 +36,10 @@ Net.MatchState.OnClientEvent:Connect(function(match)
 	State.match = match
 	Interface.refresh()
 end)
+Net.Profile.OnClientEvent:Connect(function(profile)
+	State.profile = profile
+	Interface.refresh()
+end)
 Net.Notice.OnClientEvent:Connect(Interface.notice)
 Net.HitConfirmed.OnClientEvent:Connect(Interface.showHit)
 Net.AbilityUsed.OnClientEvent:Connect(function(cooldown)

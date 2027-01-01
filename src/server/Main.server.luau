@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local startFeatures = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Features"))
 local Actions = require(script.Parent.Actions)
+local Profiles = require(script.Parent.Profiles)
 local Roster = require(script.Parent.Roster)
 local Round = require(script.Parent.Round)
 
@@ -12,10 +13,12 @@ end
 
 Round.run()
 Actions.listen()
+Profiles.listen()
 startFeatures(script.Parent:WaitForChild("Features"))
 
 local function onPlayerAdded(player: Player)
 	Roster.add(player)
+	Profiles.add(player)
 	Round.addPlayer(player)
 end
 
@@ -26,4 +29,5 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	Round.removePlayer(player)
 	Roster.remove(player)
+	Profiles.remove(player)
 end)

@@ -22,6 +22,10 @@ local NAMES = {
 	"GhostMove", -- (direction: Vector3)
 	"GhostPing", -- (targetId: number)
 	"GhostSpook", -- (targetId: number)
+	"UnlockKit", -- (kitId: string)
+	"BuyCosmetic", -- (cosmeticId: string)
+	"WearCosmetic", -- (slot: string, cosmeticId: string) "" takes it off
+	"Queue", -- (kind: string) "casual", "ranked" or "leave"
 	"Ready", -- () asks for the current state once the interface is listening
 	-- server to client
 	"Inventory",
@@ -35,6 +39,9 @@ local NAMES = {
 	"BedColor", -- (state: any) your pick, and what your team's bed is using
 	"Practice", -- (state: any)
 	"GhostState", -- (state: any) ghost info for the ghost themself
+	"Profile", -- (data: Profile.Data) your saved progress
+	"MatchSummary", -- (summary: any) what you did and earned, once a match ends
+	"QueueState", -- (state: any) where you are in the queue for a match server
 	"Alarm", -- (state: any) your island's alarm went off
 }
 
