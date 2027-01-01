@@ -18,11 +18,10 @@ local FLASH_SECONDS = 0.2
 local Swing = {}
 local swings: { [Model]: number } = {} -- character to start time
 
--- What is turned to swing. For a player it is the shoulder's own resting place, never its Transform: the
--- Animator writes Transform after us and would undo the swing. A practice bot has no shoulder joint, so
--- the welds of its arm and sword turn about the point where the shoulder would be.
-type Turned = { mount: any, property: string, rest: CFrame, pivot: CFrame? }
-type Arm = { joint: Instance?, turned: { Turned } }
+-- What is turned to swing. A player's shoulder joint is posed through its Transform. A practice bot has no
+-- shoulder joint, so the welds of its arm and sword turn about the point where the shoulder would be.
+type Turned = { weld: Weld, rest: CFrame }
+type Arm = { joint: Instance?, welds: { Turned } }
 local arms: { [Model]: Arm } = {}
 local BOT_SHOULDER = CFrame.new(1.45, 0.8, 0)
 
@@ -55,34 +54,26 @@ local function sound(id: string, speed: number, volume: number, parent: Instance
 	task.delay(1.5, played.Destroy, played)
 end
 
-local function playerArm(joint: Instance): Arm?
-	local mount: any, property = joint, "C0"
-	if not joint:IsA("Motor6D") then
-		mount, property = (joint :: any).Attachment0, "CFrame"
-	end
-	if not mount then
-		return nil
-	end
-	return { joint = joint, turned = { { mount = mount, property = property, rest = mount[property] } } }
-end
-
 local function botArm(bot: Model): Arm?
-	local turned: { Turned } = {}
+	local welds: { Turned } = {}
 	for _, part in bot:GetChildren() do
 		local weld = part:FindFirstChildOfClass("Weld")
 		if weld and (part.Name == "Sword" or (part.Name == "Arm" and weld.C0.X > 0)) then
-			table.insert(turned, { mount = weld, property = "C0", rest = weld.C0, pivot = BOT_SHOULDER })
+			table.insert(welds, { weld = weld, rest = weld.C0 })
 		end
 	end
-	return if #turned > 0 then { joint = nil, turned = turned } else nil
+	return if #welds > 0 then { joint = nil, welds = welds } else nil
 end
 
 local function lower(character: Model)
 	local arm = arms[character]
 	if arm then
 		arms[character] = nil
-		for _, piece in arm.turned do
-			piece.mount[piece.property] = piece.rest
+		if arm.joint then
+			(arm.joint :: any).Transform = CFrame.identity -- the Animator takes it from here
+		end
+		for _, piece in arm.welds do
+			piece.weld.C0 = piece.rest
 		end
 	end
 	swings[character] = nil
@@ -97,7 +88,7 @@ function Swing.play(character: Model)
 	local arm = arms[character]
 	if not arm or arm.joint ~= joint then
 		-- Kept from the first swing, so that one begun during another doesn't take a raised arm for rest.
-		arm = if joint then playerArm(joint) else botArm(character)
+		arm = if joint then { joint = joint, welds = {} } else botArm(character)
 		if not arm then
 			return
 		end
@@ -117,13 +108,12 @@ local function pose()
 			continue
 		end
 		local turn = CFrame.Angles(math.rad(angleAt(t)), 0, 0)
-		-- Undoing what the Animator has turned keeps the swing the same while walking or jumping.
-		local walking = if joint then (joint :: any).Transform.Rotation:Inverse() else CFrame.identity
-		for _, piece in arm.turned do
-			local pivot = piece.pivot
-			piece.mount[piece.property] = if pivot
-				then pivot * turn * pivot:Inverse() * piece.rest
-				else piece.rest * turn * walking
+		if joint then
+			-- Set outright, so that the swing looks the same while walking or jumping.
+			(joint :: any).Transform = turn
+		end
+		for _, piece in arm.welds do
+			piece.weld.C0 = BOT_SHOULDER * turn * BOT_SHOULDER:Inverse() * piece.rest
 		end
 	end
 end
@@ -262,6 +252,9 @@ function Swing.start()
 		Net.Equip:FireServer(State.selected)
 	end)
 
+	-- Under Server Authority a joint only moves when it is posed inside the simulation step; PreSimulation
+	-- is enough for the bots' welds.
+	RunService:BindToSimulation(pose)
 	RunService.PreSimulation:Connect(pose)
 	RunService:BindToRenderStep("SwingReveal", Enum.RenderPriority.Last.Value, reveal)
 end
