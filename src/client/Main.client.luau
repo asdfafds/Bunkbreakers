@@ -31,6 +31,7 @@ end)
 Net.MatchState.OnClientEvent:Connect(function(match)
 	if match.phase == "Playing" and (not State.match or State.match.phase ~= "Playing") then
 		State.abilityReadyAt = 0
+		Controls.selectId("sword") -- not whatever was in hand last match
 	end
 	State.match = match
 	Interface.refresh()

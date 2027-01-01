@@ -319,6 +319,9 @@ local handlers: { [string]: (Match.Event) -> () } = {
 		Signals.MatchEnded.fire(event.team)
 	end,
 	Reset = function()
+		for _, info in Config.Teams do
+			upgrades[info.Id] = Shop.newUpgrades()
+		end
 		World.reset({})
 		Signals.WorldReset.fire()
 		for _, player in Players:GetPlayers() do
@@ -408,6 +411,10 @@ local function onDied(player: Player)
 end
 
 function Round.addPlayer(player: Player)
+	-- The engine only unparents a replaced body. Its connections, and everything they hold, stay until destroyed.
+	player.CharacterRemoving:Connect(function(character)
+		task.defer(character.Destroy, character)
+	end)
 	player.CharacterAdded:Connect(function(character)
 		local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 		humanoid.Died:Once(function()
@@ -431,6 +438,7 @@ function Round.removePlayer(player: Player)
 	spawnTargets[player] = nil
 	handle(match:playerLeft(player.UserId))
 	Round.broadcast()
+	task.defer(player.Destroy, player)
 end
 
 local function stepGenerators(dt: number)

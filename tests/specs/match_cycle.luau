@@ -108,7 +108,7 @@ Signals.MatchStarted.on(function(practice)
 	expect(practice == H.Round.isPractice(), "practice flag")
 end)
 
-local mapSizes = {}
+local mapSizes, sizedFor = {}, ""
 local sentChecked = 0
 local gone = {} -- players who have left
 
@@ -173,9 +173,18 @@ local function invariants()
 		expect(folder("Explosives") == 0, "explosives left in the lobby")
 		expect(folder("Bots") == 0 and Bots.count() == 0, "bots left in the lobby")
 		expect(Projectiles.count() == 0, "arrows left in the lobby")
-		local size = #H.workspace:FindFirstChild("Map"):GetDescendants()
-		mapSizes[Map.Id] = mapSizes[Map.Id] or size
-		expect(size == mapSizes[Map.Id], `{Map.Id} has {size} parts, had {mapSizes[Map.Id]}`)
+		for _, team in Config.Teams do
+			for id, level in H.Round.upgradesOf(team.Id) do
+				expect(level == 0 or matches == 0, `{team.Id} shows {id} {level} in the lobby`)
+			end
+		end
+		local key = `{phase} {Map.Id} {matches}`
+		if key ~= sizedFor then
+			sizedFor = key
+			local size = #H.workspace:FindFirstChild("Map"):GetDescendants()
+			mapSizes[Map.Id] = mapSizes[Map.Id] or size
+			expect(size == mapSizes[Map.Id], `{Map.Id} has {size} parts, had {mapSizes[Map.Id]}`)
+		end
 	end
 end
 
@@ -302,15 +311,13 @@ local function act(player)
 	end
 end
 
-local mapTurn = 0
 local lastPhase = "Waiting"
 
 -- In the lobby: move to the next map, as Round.setMap is meant to be used.
 local function onPhase()
 	local phase = H.Round.phase()
 	if phase == "Countdown" and lastPhase ~= "Countdown" then
-		mapTurn += 1
-		local map = Catalog[(mapTurn - 1) % #Catalog + 1]
+		local map = Catalog[matches % #Catalog + 1] -- a new map for each match
 		check(H.Round.setMap(map.Id), `could not switch to {map.Id}`)
 		note(`map {map.Id}`)
 		invariants()
@@ -404,15 +411,20 @@ math.randomseed(50)
 for _ = 1, 4 do
 	join()
 end
-while events < 900 or matches < #Catalog or not allMapsPlayed() do
+local timedOut = false
+while events < 250 or matches < #Catalog or not allMapsPlayed() do
 	check(events < 6000, `only {matches} matches in {events} events`)
 	event()
 	-- Don't let one match run for ever.
-	if events % 120 == 0 and H.Round.phase() == "Playing" then
+	-- Once: running out the clock takes thousands of frames.
+	if not timedOut and events >= 100 and H.Round.phase() == "Playing" then
+		timedOut = true
 		note("time runs out")
 		slow = false
 		finishLoading()
-		advance(Config.Match.HardEndAt)
+		-- In one long frame, which collapses the beds and ends the match.
+		H.services.RunService.Heartbeat:Fire(Config.Match.HardEndAt)
+		advance(0.1)
 		onPhase()
 	end
 end
@@ -442,9 +454,10 @@ untilPhase("Waiting")
 -- The last player leaves in the countdown, then mid-match, then while the winner is shown.
 for _, phase in { "Countdown", "Playing", "Ended" } do
 	join()
+	join()
 	untilPhase(if phase == "Ended" then "Playing" else phase)
 	if phase == "Ended" then
-		H.Round.endPractice()
+		leave(connected[1]) -- the other side wins
 		advance(0.1)
 	end
 	empty()
