@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local HudLayout = require(Shared.Rules.HudLayout)
 local Kits = require(Shared.Kits)
+local TextOutline = require(Shared.TextOutline)
 local Controls = require(script.Parent.Controls)
 local ShopPanel = require(script.Parent.ShopPanel)
 local State = require(script.Parent.State)
@@ -61,9 +62,30 @@ local function button(parent: Instance, properties: { [string]: any }, onClick: 
 	return result
 end
 
+-- A dim pill just around a line of text, like the team boxes. `centre` is the label's middle in its parent.
+local function backed(label: TextLabel, centre: UDim2)
+	local pill = make("Frame", {
+		BackgroundColor3 = PANEL,
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = centre,
+		ZIndex = 0,
+	}, label.Parent)
+	round(pill, 8)
+	local function fit()
+		local bounds = label.TextBounds
+		pill.Visible = bounds.X > 0
+		pill.Size = UDim2.fromOffset(bounds.X + 16, bounds.Y + 2)
+	end
+	label:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	fit()
+end
+
 local screen = make("ScreenGui", { Name = "BedWarsPlus", ResetOnSpawn = false }, nil)
 -- Features may add their own panels here, and reuse these helpers.
 Interface.screen, Interface.make, Interface.text, Interface.button = screen, make, text, button
+Interface.outline = TextOutline
 
 -- Top: status line and one chip per team. layout() places it clear of the chat window.
 local root = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, screen)
@@ -71,9 +93,10 @@ local topBlock = make("Frame", { BackgroundTransparency = 1 }, root)
 local status = text(topBlock, {
 	Size = UDim2.new(1, 0, 0, 26),
 	TextScaled = true,
-	TextStrokeTransparency = 0.5,
 })
 make("UITextSizeConstraint", { MaxTextSize = 20 }, status)
+TextOutline(status)
+backed(status, UDim2.new(0.5, 0, 0, 13))
 local teamRow = make("Frame", {
 	BackgroundTransparency = 1,
 	Size = UDim2.new(1, 0, 1, -30),
@@ -109,9 +132,10 @@ local resources = text(bottom, {
 	Position = UDim2.fromScale(0.5, 0),
 	RichText = true,
 	TextScaled = true,
-	TextStrokeTransparency = 0.5,
 })
 make("UITextSizeConstraint", { MaxTextSize = 16 }, resources)
+TextOutline(resources)
+backed(resources, UDim2.new(0.5, 0, 0, 10))
 local vitals = make("Frame", {
 	BackgroundColor3 = PANEL,
 	BackgroundTransparency = 0.2,
@@ -175,9 +199,9 @@ local respawnText = text(root, {
 	Position = UDim2.fromScale(0.5, 0.36),
 	Size = UDim2.new(1, -16, 0, 40),
 	TextSize = 30,
-	TextStrokeTransparency = 0.3,
 	Visible = false,
 })
+TextOutline(respawnText, 2)
 
 -- A screen of its own with no insets, so its offsets are the same as the mouse position.
 local aimScreen = make("ScreenGui", {
@@ -286,6 +310,11 @@ local function chatCorner(size: Vector2): (number, number)
 		return HudLayout.chatGuess(size.X, size.Y)
 	end
 	local corner = chat.AbsolutePosition + chat.AbsoluteSize - root.AbsolutePosition
+	-- The typing box hangs under the window.
+	local input = TextChatService:FindFirstChildOfClass("ChatInputBarConfiguration")
+	if input and input.Enabled and input.AbsoluteSize.X > 0 then
+		corner = corner:Max(input.AbsolutePosition + input.AbsoluteSize - root.AbsolutePosition)
+	end
 	return corner.X, corner.Y
 end
 
@@ -506,9 +535,9 @@ function Interface.notice(message: string, color: string?)
 		Size = UDim2.new(1, 0, 0, 22),
 		Text = message,
 		TextColor3 = if color then Color3.fromHex(color) else WHITE,
-		TextStrokeTransparency = 0.5,
 		LayoutOrder = noticeOrder,
 	})
+	TextOutline(line)
 	task.delay(5, function()
 		line:Destroy()
 	end)
@@ -532,10 +561,10 @@ local hitText = text(screen, {
 	Position = UDim2.fromScale(0.5, 0.42),
 	Size = UDim2.fromOffset(80, 30),
 	TextColor3 = Color3.fromHex("FCA5A5"),
-	TextStrokeTransparency = 0.3,
 	TextSize = 22,
 	Text = "",
 })
+TextOutline(hitText, 2)
 local hitCount = 0
 function Interface.showHit(damage: number)
 	hitCount += 1
@@ -548,6 +577,14 @@ function Interface.showHit(damage: number)
 	end)
 end
 
+-- Roblox's chat is pale text on a faint window, which is lost against snow and sky.
+local function darkenChat(chat: ChatWindowConfiguration)
+	chat.BackgroundColor3 = PANEL
+	chat.BackgroundTransparency = 0.3
+	chat.TextStrokeColor3 = Color3.new(0, 0, 0)
+	chat.TextStrokeTransparency = 0
+end
+
 function Interface.start()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	screen.Parent, aimScreen.Parent = playerGui, playerGui
@@ -556,8 +593,15 @@ function Interface.start()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layout)
 	local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
 	if chat then
+		darkenChat(chat)
 		for _, property in { "AbsolutePosition", "AbsoluteSize", "Enabled" } do
 			chat:GetPropertyChangedSignal(property):Connect(layout)
+		end
+	end
+	local input = TextChatService:FindFirstChildOfClass("ChatInputBarConfiguration")
+	if input then
+		for _, property in { "AbsolutePosition", "AbsoluteSize", "Enabled" } do
+			input:GetPropertyChangedSignal(property):Connect(layout)
 		end
 	end
 	Interface.refresh()
