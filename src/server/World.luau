@@ -10,6 +10,7 @@ local ActiveMap = require(Shared.Maps.Active)
 local Map = ActiveMap.Map
 local Lobby = require(Shared.Maps.Lobby)
 local Reach = require(Shared.Rules.Reach)
+local TextOutline = require(Shared.TextOutline)
 local BedDecor = require(script.Parent.BedDecor)
 local Signals = require(script.Parent.Signals)
 
@@ -139,10 +140,10 @@ local function label(parent: BasePart, text: string, color: Color3): TextLabel
 	textLabel.Size = UDim2.fromScale(1, 1)
 	textLabel.BackgroundTransparency = 1
 	textLabel.TextColor3 = color
-	textLabel.TextStrokeTransparency = 0.4
 	textLabel.Font = Enum.Font.GothamBold
 	textLabel.TextSize = 18
 	textLabel.Text = text
+	TextOutline(textLabel)
 	textLabel.Parent = gui
 	gui.Parent = parent
 	return textLabel
