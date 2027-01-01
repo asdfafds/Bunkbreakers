@@ -30,14 +30,14 @@ local Kits: { [string]: Kit } = {
 		Ability = "Signal Flare",
 		Description = "Show nearby enemies to your team. They are warned.",
 		Cooldown = 24,
-		Price = 40,
+		Price = 100,
 	},
 	bramble = {
 		Name = "Bramble",
 		Ability = "Thorn Patch",
 		Description = "Lay thorns that slow enemies. Two at most.",
 		Cooldown = 12,
-		Price = 60,
+		Price = 160,
 	},
 }
 

@@ -57,7 +57,7 @@ local function cast(player, kit, aim)
 	return used(player) > before
 end
 
-check(Kits.ById.lookout.Price == 40 and Kits.ById.bramble.Price == 60, "prices")
+check(Kits.ById.lookout.Price == 100 and Kits.ById.bramble.Price == 160, "prices")
 for _, id in Kits.Order do
 	check(Kits.ById[id] and Kits.ById[id].Cooldown > 0, id)
 end
