@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local HudLayout = require(Shared.Rules.HudLayout)
 local Net = require(Shared.Net)
 local Interface = require(script.Parent.Parent.Interface)
 local State = require(script.Parent.Parent.State)
@@ -58,7 +59,6 @@ local function start()
 		BackgroundColor3 = Color3.fromHex("111827"),
 		BackgroundTransparency = 0.15,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -116),
 		Size = UDim2.fromOffset(300, 76),
 		Visible = false,
 	}, Interface.screen)
@@ -92,6 +92,11 @@ local function start()
 		local gamepad, touch = input == Enum.PreferredInput.Gamepad, input == Enum.PreferredInput.Touch
 		local oneKey = if touch then "" elseif gamepad then "\nD-pad up" else "\nG"
 		local allKey = if touch then "" elseif gamepad then "\nD-pad down" else "\nShift + G"
+		-- Just above the hotbar, which is taller with two rows and higher up on phones.
+		local size = Interface.screen.AbsoluteSize
+		local count = math.min(#State.slots(), 17) + 1
+		local bar = HudLayout.hotbar(count, size.X, size.Y, touch)
+		panel.Position = UDim2.new(0.5, 0, 1, -(bar.bottom + 46 + bar.height + 6))
 		title.Text = `Give red diamonds to {receiver.DisplayName}`
 		one.Text = `Give 1{oneKey}`
 		all.Text = `Give all ({State.inventory.resources.red}){allKey}`
