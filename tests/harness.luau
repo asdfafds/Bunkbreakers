@@ -167,6 +167,7 @@ function methods.GetPlayerByUserId(_, id)
 	end
 	return nil
 end
+function methods.BindToClose() end
 function methods.IsServer()
 	return true
 end
@@ -245,8 +246,16 @@ local fakeTask = {
 			end,
 		})
 	end,
-	wait = function()
-		error("task.wait is not expected here")
+	-- Resumes on a later step. Only inside a coroutine, such as one from task.spawn.
+	wait = function(seconds)
+		local running = coroutine.running()
+		table.insert(timers, {
+			at = now + (seconds or 0),
+			fn = function()
+				assert(coroutine.resume(running))
+			end,
+		})
+		coroutine.yield()
 	end,
 }
 function load(module)
