@@ -26,7 +26,7 @@ local function shown(object: Instance?): boolean
 end
 
 local function find(name: string): GuiObject?
-	local found = Interface.screen:FindFirstChild(name)
+	local found = Interface.screen:FindFirstChild(name, true)
 	return if found and found:IsA("GuiObject") then found else nil
 end
 
