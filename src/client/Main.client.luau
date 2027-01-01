@@ -21,6 +21,8 @@ useMap()
 workspace:GetAttributeChangedSignal("Map"):Connect(useMap)
 
 StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+-- The HUD has its own health bar.
+StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 
 Net.Inventory.OnClientEvent:Connect(function(inventory, kit)
 	State.inventory = inventory
