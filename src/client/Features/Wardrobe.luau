@@ -8,7 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Cosmetics = require(Shared.Cosmetics)
 local Net = require(Shared.Net)
-local Rules = require(Shared.Rules.Wardrobe)
+local Rules = require(Shared.Rules.WardrobeView)
 local Interface = require(script.Parent.Parent.Interface)
 local State = require(script.Parent.Parent.State)
 

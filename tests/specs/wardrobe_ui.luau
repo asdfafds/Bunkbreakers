@@ -1,7 +1,7 @@
 -- The wardrobe's presses, and where its button and window go on every screen.
 local process = require("@lune/process")
 local HudLayout = require("../../src/shared/Rules/HudLayout")
-local Wardrobe = require("../../src/shared/Rules/Wardrobe")
+local Wardrobe = require("../../src/shared/Rules/WardrobeView")
 
 local failures = 0
 local function check(condition: any, message: string)
