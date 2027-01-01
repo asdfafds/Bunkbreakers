@@ -63,6 +63,17 @@ local function showPearl(data: { id: number, origin: Vector3, velocity: Vector3,
 	part.CanTouch = false
 	part.CastShadow = false
 	part.Position = data.origin
+	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
+	top.Position, bottom.Position = Vector3.new(0, 0.5, 0), Vector3.new(0, -0.5, 0)
+	top.Parent, bottom.Parent = part, part
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = top, bottom
+	trail.Color = ColorSequence.new(PEARL_COLOR)
+	trail.Transparency = NumberSequence.new(0.2, 1)
+	trail.LightEmission = 0.8
+	trail.Lifetime = 0.3
+	trail.FaceCamera = true
+	trail.Parent = part
 	part.Parent = workspace
 	local started = os.clock()
 	local connection = RunService.PreRender:Connect(function()
@@ -74,6 +85,34 @@ local function showPearl(data: { id: number, origin: Vector3, velocity: Vector3,
 		part.Position = data.origin + data.velocity * t - Vector3.new(0, data.gravity * t * t / 2, 0)
 	end)
 	flying[data.id] = { part = part, connection = connection }
+end
+
+-- Sparks streaming off whoever is running on a Speed Potion, so others can see it too.
+local function showAura(data: { userId: number, seconds: number })
+	local runner = Players:GetPlayerByUserId(data.userId)
+	local root = runner and runner.Character and runner.Character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local old = root:FindFirstChild("SpeedAura")
+	if old then
+		old:Destroy()
+	end
+	if data.seconds <= 0 then
+		return
+	end
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Name = "SpeedAura"
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(Color3.fromHex("7DD3FC"))
+	sparks.LightEmission = 0.8
+	sparks.Lifetime = NumberRange.new(0.35, 0.6)
+	sparks.Speed = NumberRange.new(2, 4)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Size = NumberSequence.new(1, 0)
+	sparks.Rate = 45
+	sparks.Parent = root
+	Debris:AddItem(sparks, data.seconds)
 end
 
 local timer: TextLabel
@@ -130,6 +169,7 @@ return {
 		})
 
 		Effects.on("Speed", showSpeed)
+		Effects.on("SpeedAura", showAura)
 		Effects.on("Heal", function(data: { userId: number })
 			local healed = Players:GetPlayerByUserId(data.userId)
 			local root = healed and healed.Character and healed.Character:FindFirstChild("HumanoidRootPart")

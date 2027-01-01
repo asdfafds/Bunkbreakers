@@ -15,24 +15,95 @@ local State = require(script.Parent.Parent.State)
 
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local BOOM = "rbxasset://sounds/impact_explosion_03.mp3"
 local SHAKE_RANGE = 45
 local SHAKE_SECONDS = 0.35
 
 local shakeLeft, shakeSize = 0, 0
 
+local function ghostPart(size: Vector3, position: Vector3, color: Color3, material: Enum.Material): Part
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Material = material
+	part.Color = color
+	part.Size = size
+	part.Position = position
+	return part
+end
+
+-- A ring that races outwards, and for TNT some dark chunks thrown clear. Drawn only: nothing has physics.
+local function debris(data: { position: Vector3, radius: number, kind: string })
+	local ring = ghostPart(Vector3.new(0.3, 2, 2), data.position, Color3.fromHex("FFF7ED"), Enum.Material.Neon)
+	ring.Shape = Enum.PartType.Cylinder
+	ring.CFrame = CFrame.new(data.position) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Transparency = 0.35
+	ring.Parent = workspace
+	local wide = data.radius * 2.2
+	TweenService:Create(ring, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.1, wide, wide),
+		Transparency = 1,
+	}):Play()
+	Debris:AddItem(ring, 0.5)
+	if data.kind ~= "tnt" then
+		return
+	end
+	for i = 1, 10 do
+		local angle = (i + math.random()) * math.pi / 5
+		local away = Vector3.new(math.cos(angle), 0, math.sin(angle)) * data.radius * (0.6 + math.random() * 0.6)
+		local chunk = ghostPart(
+			Vector3.one * (0.5 + math.random() * 0.6),
+			data.position,
+			Color3.fromHex(if i % 3 == 0 then "F97316" else "292524"),
+			if i % 3 == 0 then Enum.Material.Neon else Enum.Material.Slate
+		)
+		chunk.Parent = workspace
+		local peak = data.position + away / 2 + Vector3.new(0, 3 + math.random() * 4, 0)
+		local rise = TweenService:Create(chunk, TweenInfo.new(0.25, Enum.EasingStyle.Quad), {
+			Position = peak,
+			Orientation = Vector3.new(math.random(-180, 180), math.random(-180, 180), 0),
+		})
+		rise.Completed:Once(function()
+			TweenService:Create(chunk, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Position = data.position + away - Vector3.new(0, 1, 0),
+				Transparency = 1,
+			}):Play()
+		end)
+		rise:Play()
+		Debris:AddItem(chunk, 0.8)
+	end
+end
+
 local function burst(data: { position: Vector3, radius: number, kind: string })
-	local ball = Instance.new("Part")
+	local color = Color3.fromHex(if data.kind == "tnt" then "FDBA74" else "F97316")
+	local ball = ghostPart(Vector3.one * 2, data.position, color, Enum.Material.Neon)
 	ball.Shape = Enum.PartType.Ball
-	ball.Anchored = true
-	ball.CanCollide = false
-	ball.CanQuery = false
-	ball.CanTouch = false
-	ball.CastShadow = false
-	ball.Material = Enum.Material.Neon
-	ball.Color = Color3.fromHex(if data.kind == "tnt" then "FDBA74" else "F97316")
-	ball.Size = Vector3.one * 2
-	ball.Position = data.position
+
+	local flash = Instance.new("PointLight")
+	flash.Color = Color3.fromHex("FDBA74")
+	flash.Range = data.radius * 3
+	flash.Brightness = 6
+	flash.Parent = ball
+	TweenService:Create(flash, TweenInfo.new(0.4), { Brightness = 0 }):Play()
+
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Texture = SMOKE
+	smoke.Color = ColorSequence.new(Color3.fromHex("78716C"), Color3.fromHex("44403C"))
+	smoke.Transparency = NumberSequence.new(0.35, 1)
+	smoke.Size = NumberSequence.new(data.radius * 0.25, data.radius * 0.6)
+	smoke.Speed = NumberRange.new(data.radius * 0.5, data.radius)
+	smoke.Drag = 3
+	smoke.Acceleration = Vector3.new(0, 5, 0)
+	smoke.Lifetime = NumberRange.new(0.7, 1.3)
+	smoke.RotSpeed = NumberRange.new(-40, 40)
+	smoke.Rotation = NumberRange.new(0, 360)
+	smoke.SpreadAngle = Vector2.new(180, 180)
+	smoke.Rate = 0
+	smoke.Parent = ball
 
 	local sparks = Instance.new("ParticleEmitter")
 	sparks.Texture = SPARKLE
@@ -51,13 +122,15 @@ local function burst(data: { position: Vector3, radius: number, kind: string })
 	sound.Parent = ball
 
 	ball.Parent = workspace
+	smoke:Emit(if data.kind == "tnt" then 18 else 10)
 	sparks:Emit(40)
 	sound:Play()
+	debris(data)
 	TweenService:Create(ball, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Size = Vector3.one * data.radius * 1.4,
 		Transparency = 1,
 	}):Play()
-	Debris:AddItem(ball, 1.5)
+	Debris:AddItem(ball, 1.6)
 
 	local camera = workspace.CurrentCamera
 	if camera and not GuiService.ReducedMotionEnabled then
@@ -81,7 +154,37 @@ local function shake(dt: number)
 end
 
 local function dress(part: Instance)
-	if part.Name == "Fireball" then
+	if part.Name == "TNT" and part:IsA("BasePart") then
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = face
+			gui.CanvasSize = Vector2.new(100, 100)
+			local band = Instance.new("TextLabel")
+			band.Size = UDim2.fromScale(1, 0.4)
+			band.Position = UDim2.fromScale(0, 0.3)
+			band.BorderSizePixel = 0
+			band.BackgroundColor3 = Color3.fromHex("FAFAF9")
+			band.TextColor3 = Color3.fromHex("1C1917")
+			band.Font = Enum.Font.GothamBlack
+			band.TextScaled = true
+			band.Text = "TNT"
+			band.Parent = gui
+			gui.Parent = part
+		end
+		local tip = Instance.new("Attachment")
+		tip.Position = Vector3.new(0, part.Size.Y / 2 + 0.3, 0)
+		tip.Parent = part
+		local fuse = Instance.new("ParticleEmitter")
+		fuse.Texture = SPARKLE
+		fuse.Color = ColorSequence.new(Color3.fromHex("FEF08A"), Color3.fromHex("F97316"))
+		fuse.LightEmission = 1
+		fuse.Lifetime = NumberRange.new(0.15, 0.35)
+		fuse.Speed = NumberRange.new(2, 5)
+		fuse.SpreadAngle = Vector2.new(60, 60)
+		fuse.Size = NumberSequence.new(0.5, 0)
+		fuse.Rate = 35
+		fuse.Parent = tip
+	elseif part.Name == "Fireball" then
 		local flames = Instance.new("ParticleEmitter")
 		flames.Texture = FIRE
 		flames.Color = ColorSequence.new(Color3.fromHex("FDBA74"), Color3.fromHex("DC2626"))

@@ -86,6 +86,16 @@ for _ = 1, 20 do
 	use(a, "speed")
 end
 check(math.abs(humanoidOf(a).WalkSpeed - 20.8) < 1e-6 and items(a).speed == 2, "one potion despite spam")
+local function aura()
+	for i = #H.sent, 1, -1 do
+		local message = H.sent[i]
+		if message.name == "Effect" and message.args[1] == "SpeedAura" then
+			return message.args[2].seconds
+		end
+	end
+	return nil
+end
+check(aura() == ITEMS.speed.Seconds, "everyone is told about the aura")
 step(10)
 use(a, "speed")
 check(math.abs(humanoidOf(a).WalkSpeed - 20.8) < 1e-6 and items(a).speed == 1, "a second potion does not stack")
@@ -93,6 +103,7 @@ step(ITEMS.speed.Seconds - 1)
 check(humanoidOf(a).WalkSpeed > 16, "the timer was refreshed")
 step(1.5)
 check(humanoidOf(a).WalkSpeed == 16, "speed ends on time")
+check(aura() == 0, "and the aura with it")
 
 -- Pearl: a clear throw onto the island
 local function home()
