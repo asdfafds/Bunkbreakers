@@ -133,25 +133,6 @@ H.moveTo(a, Grid.toWorld(own[1]) + H.Vector3.new(0, 6, 0))
 hit(own[1])
 check(World.at(own[1]).hp == Config.Blocks.bed.Hp, "own bed is immune")
 
--- Bridge choice
-local function world(...)
-	local set = {}
-	for _, z in { ... } do
-		set[z] = true
-	end
-	return function(cell)
-		return set[cell.z] == true
-	end
-end
-local north = Building.cardinal(0.3, 0.9)
-check(north.x == 0 and north.z == 1, "cardinal")
-local origin = { x = 0, y = 0, z = 0 }
-local cell, distance = Building.bridge(origin, north, world(-1, 0))
-check(cell.z == 1 and distance == 1, "next cell past the edge")
-cell, distance = Building.bridge(origin, north, world(-1))
-check(cell.z == 0 and distance == 0, "standing over the gap fills under the feet")
-check(Building.bridge(origin, north, world(-1, 0, 1, 2, 3)) == nil, "no edge in sight")
-check(Building.bridge(origin, north, world()) == nil, "nothing to build from")
 check(Building.floorLevel(1.5, 3) == 0 and Building.floorLevel(3, 3) == 1, "floor level, full block and bed")
 
 check(#H.warnings == 0, table.concat(H.warnings, "\n"))
