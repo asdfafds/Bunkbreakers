@@ -93,7 +93,7 @@ for _, player in { me, mate, foe } do
 end
 step(TNT.FuseSeconds - 0.5)
 check(explosives() == 1, "fuse still burning")
-step(1)
+step(0.6)
 check(explosives() == 0, "exploded")
 check(World.at({ x = 1, y = 1, z = 31 }) == nil, "clay blown up")
 check(World.at({ x = -1, y = 1, z = 31 }).hp == Config.Blocks.bedrock.Hp, "bedrock immune")

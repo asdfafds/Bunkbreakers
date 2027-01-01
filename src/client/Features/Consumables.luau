@@ -107,10 +107,10 @@ local function showAura(data: { userId: number, seconds: number })
 	sparks.Color = ColorSequence.new(Color3.fromHex("7DD3FC"))
 	sparks.LightEmission = 0.8
 	sparks.Lifetime = NumberRange.new(0.35, 0.6)
-	sparks.Speed = NumberRange.new(0.5, 1.5)
+	sparks.Speed = NumberRange.new(2, 4)
 	sparks.SpreadAngle = Vector2.new(180, 180)
-	sparks.Size = NumberSequence.new(0.7, 0)
-	sparks.Rate = 22
+	sparks.Size = NumberSequence.new(1, 0)
+	sparks.Rate = 45
 	sparks.Parent = root
 	Debris:AddItem(sparks, data.seconds)
 end
