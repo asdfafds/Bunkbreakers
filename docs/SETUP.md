@@ -41,3 +41,7 @@ lune run tests/server    # full matches on the real server scripts, in a stand-i
 rojo build -o BedWarsPlus.rbxl
 ```
 The second test doesn't cover physics, prediction, the interface or real networking. Those need Studio.
+
+## Saving progress
+Progress is saved only in the published game. Publish the place to Roblox (File > Publish to Roblox); that is all that's needed.
+Leave **Enable Studio Access to API Services** off: Studio keeps progress in memory and never touches players' real saves.
