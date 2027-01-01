@@ -46,7 +46,6 @@ type Bot = {
 }
 
 local SIZE = Config.CellSize
-local HEARING = 30 -- a fighter knows about enemies this close even round a wall
 local REPLAN = 1 -- seconds a way round is kept before it is worked out again
 local SEARCH = 1200 -- cells looked at per search, at most
 local WIDTH = 0.3 -- cells either side of its line that must be clear
@@ -133,7 +132,8 @@ end
 local function standingCell(position: Vector3): Walk.Cell
 	return {
 		x = math.floor(position.X / SIZE + 0.5),
-		y = math.floor((position.Y - 3) / SIZE + 1),
+		-- A resting root is 1.5 studs above the middle of its cell, and one just put down is 3 above.
+		y = math.floor((position.Y - 3) / SIZE + 0.8),
 		z = math.floor(position.Z / SIZE + 0.5),
 	}
 end
@@ -428,7 +428,11 @@ local function think(bot: Bot, body: Body, all: { Targets.Target }, params: Rayc
 		local distance = (at - position).Magnitude
 		if target.team ~= bot.spec.team and not target.isProtected and distance <= Config.Bots.Sight then
 			local seen = clearLine(params, position + Vector3.new(0, 1.5, 0), at + Vector3.new(0, 1.5, 0))
-			if seen or (bot.spec.role == "fighter" and distance <= HEARING) then
+			-- A fighter hunts even what a wall hides from it, and a defender knows who is at its bed, so
+			-- neither just stands behind one.
+			local home = bot.spec.home
+			local atHome = home ~= nil and (at - home).Magnitude <= Config.Bots.GuardRange
+			if seen or bot.spec.role == "fighter" or atHome then
 				table.insert(enemies, { id = target.id, position = at, hidden = not seen })
 				byId[target.id] = target
 			end

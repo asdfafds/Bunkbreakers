@@ -68,7 +68,8 @@ local function walk(dt)
 		local move = humanoid.MoveDirection
 		if move and move.Magnitude > 0 then
 			local at = root.Position
-			local feet = at.Y - 3
+			-- Settle on to the block below, as gravity would have.
+			local feet = math.floor((at.Y - 4.5) / Config.CellSize + 0.25) * Config.CellSize + 1.5
 			check(not hits(at.X, feet, at.Z), `{Map.Id}: a bot is inside a block at {tostring(at)}`)
 			local far = move * (humanoid.WalkSpeed * dt)
 			local x, z = at.X, at.Z
@@ -81,13 +82,18 @@ local function walk(dt)
 				end
 			end
 			local drop = 0
-			while not grounded(x, feet, z) and drop < 3 do
-				-- Still over the ledge it left: the body is wider than the point under its middle.
-				if grounded(x - HALF, feet, z) or grounded(x + HALF, feet, z) then
-					break
-				elseif grounded(x, feet, z - HALF) or grounded(x, feet, z + HALF) then
-					break
+			-- Any part of the body still over a ledge holds it up.
+			local function held()
+				for _, dx in { -HALF, 0, HALF } do
+					for _, dz in { -HALF, 0, HALF } do
+						if grounded(x + dx, feet, z + dz) then
+							return true
+						end
+					end
 				end
+				return false
+			end
+			while not held() and drop < 3 do
 				feet -= Config.CellSize
 				drop += 1
 			end
@@ -289,20 +295,15 @@ local function chases(team)
 		if (spot - Grid.standing(base.spawn)).Magnitude > 12 then
 			tried += 1
 			local id = Bots.spawn({ team = "Nobody", position = spot, level = "hard", role = "fighter" })
-			-- Far corners are out of its sight: walk it into range along the ground first.
 			local bot = Targets.find(id)
-			if (spot - Grid.standing(base.spawn)).Magnitude <= 30 then
-				heal()
-				check(
-					run(20, function()
-						local off = bot.root.Position - H.rootOf(player).Position
-						return off.Magnitude <= Config.Combat.Reach and health() < 100
-					end),
-					`{Map.Id}: stuck coming from {cell.x},{cell.y},{cell.z}`
-				)
-			else
-				run(4)
-			end
+			heal()
+			check(
+				run(20, function()
+					local off = bot.root.Position - H.rootOf(player).Position
+					return off.Magnitude <= Config.Combat.Reach and health() < 100
+				end),
+				`{Map.Id}: stuck coming from {cell.x},{cell.y},{cell.z}`
+			)
 			Bots.remove(id)
 		end
 	end
@@ -329,7 +330,8 @@ local function extras(team)
 			local inside = Grid.standing({ x = box.min.x, y = 1, z = box.min.z })
 			local id = Bots.spawn({ team = "Nobody", position = inside, level = "easy", role = "fighter" })
 			local position = Targets.find(id).root.Position
-			local cell = Grid.toCell(position - Vector3.new(0, 1.5, 0))
+			-- Grid.standing puts a root 1.5 studs above the middle of its cell.
+			local cell = Grid.toCell(position - Vector3.new(0, 3, 0))
 			check(Walk.standable(solid, cell.x, cell.y, cell.z), `{Map.Id}: spawned in rock at {tostring(position)}`)
 			Bots.remove(id)
 		end
@@ -341,7 +343,16 @@ local function extras(team)
 end
 
 player = H.join(1)
-for _, id in { "Keep", "Towers", "Updraft" } do
+-- The invented maps, then every real one. One only: lune run tests/specs/anymap Skyline
+local ids = process.args[1] and { process.args[1] } or {}
+if #ids == 0 then
+	for _, map in Catalog do
+		table.insert(ids, if map.Id == "Keep" or map.Id == "Towers" then nil else map.Id)
+	end
+	table.insert(ids, "Keep")
+	table.insert(ids, "Towers")
+end
+for _, id in ids do
 	check(H.Round.setMap(id), id)
 	-- A live server waits for two players, so let the start see one twice: one member, one team.
 	local getPlayers = H.methods.GetPlayers
