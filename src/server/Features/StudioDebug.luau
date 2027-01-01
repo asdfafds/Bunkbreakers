@@ -2,16 +2,27 @@
 -- Studio only: lets playtest scripts reach the running game through ServerStorage.StudioDebug.
 -- It never exists on a live server.
 --   debug:Invoke("call", "Round", "bedUp", "Red")         runs a function from a module in src/server
+--   debug:Invoke("kit", player, "gust")                    changes kit mid-match and readies the ability
 --   debug:Invoke("inventory", player)                     returns a copy of their inventory
 --   debug:Invoke("give", player, "resources", "silver", 500)   sets one value; use nil for sword and armor:
 --   debug:Invoke("give", player, "sword", nil, 3)
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
+local Net = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Net)
 local Roster = require(script.Parent.Parent.Roster)
 
 local commands: { [string]: (...any) -> ...any } = {
 	call = function(moduleName: string, name: string, ...: any)
 		return (require(script.Parent.Parent:FindFirstChild(moduleName) :: any) :: any)[name](...)
+	end,
+	kit = function(player: Player, id: string)
+		local state = Roster.get(player)
+		if state then
+			state.kit = id
+			state.cooldowns.ability = 0
+			Net.AbilityUsed:FireClient(player, 0)
+			Roster.sendInventory(player)
+		end
 	end,
 	inventory = function(player: Player)
 		local state = Roster.get(player)
