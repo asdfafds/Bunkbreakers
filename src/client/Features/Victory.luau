@@ -52,7 +52,7 @@ builders.victory_lanterns = function(folder)
 		bottom.Parent = folder
 		lanterns[i] = { body, top, bottom }
 	end
-	return function(t, at)
+	return function(t: number, at: Vector3)
 		for i, lantern in lanterns do
 			local rise = (t * 0.16 + i * 0.37) % 1
 			local angle = i / #lanterns * TAU + t * 0.25
@@ -78,7 +78,7 @@ builders.victory_confetti = function(folder)
 			speed = random:NextNumber(0.22, 0.34),
 		}
 	end
-	return function(t, at)
+	return function(t: number, at: Vector3)
 		for i, flake in flakes do
 			local fall = (t * flake.speed + flake.offset) % 1
 			local angle = flake.angle + math.sin(t + i) * 0.2
@@ -98,7 +98,7 @@ builders.victory_ring = function(folder, team)
 		end
 		rings[r] = { beads = beads, radius = ring.radius, height = ring.height, turn = ring.turn }
 	end
-	return function(t, at)
+	return function(t: number, at: Vector3)
 		for _, ring in rings do
 			local grow = math.min(1, t * 2)
 			for i, bead in ring.beads do
@@ -126,7 +126,7 @@ builders.victory_stage = function(folder, team)
 		local lamp = part(folder, Vector3.one * 1.2, gold, Enum.PartType.Ball)
 		beams[i] = { beam = beam, lamp = lamp }
 	end
-	return function(t, at)
+	return function(t: number, at: Vector3)
 		local ground = at - Vector3.yAxis * 2.9
 		floor.CFrame = CFrame.new(ground) * UPRIGHT
 		inner.CFrame = CFrame.new(ground + Vector3.yAxis * 0.05) * UPRIGHT
@@ -160,7 +160,7 @@ builders.victory_fireworks = function(folder)
 		end
 		rockets[r] = { sparks = sparks, burst = -1, center = Vector3.zero, delay = (r - 1) * PERIOD / 3 }
 	end
-	return function(t, at)
+	return function(t: number, at: Vector3)
 		for _, rocket in rockets do
 			local clock = (t - rocket.delay) / PERIOD
 			local burst, age = math.floor(clock), clock % 1
