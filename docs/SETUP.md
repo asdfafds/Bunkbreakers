@@ -15,7 +15,9 @@
 | Switch item | 1 to 9 or mouse wheel | L1 / R1 | Tap the hotbar |
 | Kit ability | Q | L2 | Tap the purple button |
 | Shop | Walk up and press E | Use the prompt | Tap the prompt |
-| Give a red diamond to a nearby teammate | G | D-pad | Button |
+| Give a red diamond to a nearby teammate (all) | G (Shift+G) | D-pad left (right) | Buttons |
+| Menus (lobby, practice, bed colour) | Mouse | Y to enter, A to choose, Y or B to leave | Tap |
+| Shop: change tab, close | Mouse | L1 / R1, Y or B | Tap |
 | Ghost: ping / spook | F / G | X / Y | Buttons |
 | Mute | M | Button | Button |
 
