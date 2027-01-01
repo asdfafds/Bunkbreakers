@@ -171,7 +171,14 @@ end
 -- The status line and team chips. `chatRight` and `chatBottom` are the far corner of the chat window
 -- (0, 0 when there is none). Centred if that misses the chat, else beside it, else under it.
 -- `rightEdge` is where something else starts on the right: the player list or practice menu.
-function HudLayout.top(width: number, chatRight: number, chatBottom: number, rightEdge: number?): Top
+-- `rightBottom` is how far down that reaches, so a block pushed under the chat still clears it.
+function HudLayout.top(
+	width: number,
+	chatRight: number,
+	chatBottom: number,
+	rightEdge: number?,
+	rightBottom: number?
+): Top
 	local edge = (rightEdge or width) - 6
 	local leftEdge, top = 6, 4
 	if chatRight > 0 and chatBottom > 0 then
@@ -179,7 +186,11 @@ function HudLayout.top(width: number, chatRight: number, chatBottom: number, rig
 			leftEdge = chatRight + 6
 		else
 			top = chatBottom + 6
-			edge = width - 6
+			if not rightBottom or top >= rightBottom then
+				edge = width - 6
+			elseif edge - leftEdge < MIN_SIDE_WIDTH then
+				top, edge = rightBottom + 6, width - 6
+			end
 		end
 	end
 	edge = math.max(edge, leftEdge + MIN_SIDE_WIDTH)
@@ -350,10 +361,12 @@ function HudLayout.play(screen: Screen, alarm: boolean?, bedColor: boolean?): La
 	end
 
 	local rightEdge = playerListEdge(screen)
+	local rightBottom: number? = nil
 	if rects.practice and not under then
 		rightEdge = math.min(rightEdge, rects.practice.x)
+		rightBottom = rects.practice.y + rects.practice.h
 	end
-	local top = HudLayout.top(width, screen.chatRight, screen.chatBottom, rightEdge)
+	local top = HudLayout.top(width, screen.chatRight, screen.chatBottom, rightEdge, rightBottom)
 	rects.top = rect(top.left, top.top, top.width, top.height)
 	taken.top = rects.top
 

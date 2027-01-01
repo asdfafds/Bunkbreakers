@@ -1,6 +1,6 @@
 --!strict
--- The whole on-screen interface, built in code: scoreboard, hotbar, ability button, kit picker and notices.
--- The shop screen lives in ShopPanel.
+-- The on-screen interface, built in code: scoreboard, hotbar, ability button and notices.
+-- The shop screen lives in ShopPanel, the kit picker in Features/KitPicker.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
@@ -10,7 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local HudLayout = require(Shared.Rules.HudLayout)
 local Kits = require(Shared.Kits)
-local Net = require(Shared.Net)
+local TextOutline = require(Shared.TextOutline)
 local Controls = require(script.Parent.Controls)
 local ShopPanel = require(script.Parent.ShopPanel)
 local State = require(script.Parent.State)
@@ -62,9 +62,30 @@ local function button(parent: Instance, properties: { [string]: any }, onClick: 
 	return result
 end
 
+-- A dim pill just around a line of text, like the team boxes. `centre` is the label's middle in its parent.
+local function backed(label: TextLabel, centre: UDim2)
+	local pill = make("Frame", {
+		BackgroundColor3 = PANEL,
+		BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = centre,
+		ZIndex = 0,
+	}, label.Parent)
+	round(pill, 8)
+	local function fit()
+		local bounds = label.TextBounds
+		pill.Visible = bounds.X > 0
+		pill.Size = UDim2.fromOffset(bounds.X + 16, bounds.Y + 2)
+	end
+	label:GetPropertyChangedSignal("TextBounds"):Connect(fit)
+	fit()
+end
+
 local screen = make("ScreenGui", { Name = "BedWarsPlus", ResetOnSpawn = false }, nil)
 -- Features may add their own panels here, and reuse these helpers.
 Interface.screen, Interface.make, Interface.text, Interface.button = screen, make, text, button
+Interface.outline = TextOutline
 
 -- Top: status line and one chip per team. layout() places it clear of the chat window.
 local root = make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, screen)
@@ -72,9 +93,10 @@ local topBlock = make("Frame", { BackgroundTransparency = 1 }, root)
 local status = text(topBlock, {
 	Size = UDim2.new(1, 0, 0, 26),
 	TextScaled = true,
-	TextStrokeTransparency = 0.5,
 })
 make("UITextSizeConstraint", { MaxTextSize = 20 }, status)
+TextOutline(status)
+backed(status, UDim2.new(0.5, 0, 0, 13))
 local teamRow = make("Frame", {
 	BackgroundTransparency = 1,
 	Size = UDim2.new(1, 0, 1, -30),
@@ -110,9 +132,10 @@ local resources = text(bottom, {
 	Position = UDim2.fromScale(0.5, 0),
 	RichText = true,
 	TextScaled = true,
-	TextStrokeTransparency = 0.5,
 })
 make("UITextSizeConstraint", { MaxTextSize = 16 }, resources)
+TextOutline(resources)
+backed(resources, UDim2.new(0.5, 0, 0, 10))
 local vitals = make("Frame", {
 	BackgroundColor3 = PANEL,
 	BackgroundTransparency = 0.2,
@@ -177,9 +200,9 @@ local respawnText = text(root, {
 	Position = UDim2.fromScale(0.5, 0.36),
 	Size = UDim2.new(1, -16, 0, 40),
 	TextSize = 30,
-	TextStrokeTransparency = 0.3,
 	Visible = false,
 })
+TextOutline(respawnText, 2)
 
 -- A screen of its own with no insets, so its offsets are the same as the mouse position.
 local aimScreen = make("ScreenGui", {
@@ -203,30 +226,6 @@ for _, arm in { { 0, 9, 6, 2 }, { 14, 9, 6, 2 }, { 9, 0, 2, 6 }, { 9, 14, 2, 6 }
 	make("UIStroke", { Thickness = 1, Transparency = 0.3 }, line)
 end
 local AIMED = { bow = true, crossbow = true, redBow = true, fireball = true, tnt = true, pearl = true }
-
--- Kit picker, shown between matches
-local kitPanel = make("Frame", {
-	Name = "KitPanel",
-	BackgroundColor3 = PANEL,
-	BackgroundTransparency = 0.15,
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 12, 0.5, 0),
-	Size = UDim2.fromOffset(210, 236),
-}, screen)
-round(kitPanel, 10)
-text(kitPanel, { Size = UDim2.new(1, 0, 0, 32), Text = "Choose your kit" })
-local kitButtons: { [string]: TextButton } = {}
-for i, id in Kits.Order do
-	local kit = Kits.ById[id]
-	kitButtons[id] = button(kitPanel, {
-		Size = UDim2.new(1, -16, 0, 60),
-		Position = UDim2.fromOffset(8, 34 + (i - 1) * 66),
-		Text = `{kit.Name}\n{kit.Description}`,
-		TextSize = 12,
-	}, function()
-		Net.SelectKit:FireServer(id)
-	end)
-end
 
 -- Shop
 local shop = ShopPanel.create({ make = make, text = text, button = button }, function()
@@ -312,6 +311,11 @@ local function chatCorner(size: Vector2): (number, number)
 		return HudLayout.chatGuess(size.X, size.Y)
 	end
 	local corner = chat.AbsolutePosition + chat.AbsoluteSize - root.AbsolutePosition
+	-- The typing box hangs under the window.
+	local input = TextChatService:FindFirstChildOfClass("ChatInputBarConfiguration")
+	if input and input.Enabled and input.AbsoluteSize.X > 0 then
+		corner = corner:Max(input.AbsolutePosition + input.AbsoluteSize - root.AbsolutePosition)
+	end
 	return corner.X, corner.Y
 end
 
@@ -329,6 +333,7 @@ local function move(name: string, place: HudLayout.Rect?)
 end
 
 local layoutListeners: { (HudLayout.Layout) -> () } = {}
+local lobby = true -- not in a match, so the lobby panels show
 local noticeLines = 5
 
 local function layout()
@@ -349,7 +354,7 @@ local function layout()
 		practice = if practice and practice.Visible then if practice.Panel.Visible then "open" else "closed" else nil,
 	}
 	local alarm, bedColor = screen:FindFirstChild("AlarmBanner") :: any, screen:FindFirstChild("BedColorButton") :: any
-	local placed = if kitPanel.Visible
+	local placed = if lobby
 		then HudLayout.lobbyScreen(info, teamRow.Visible)
 		else HudLayout.play(info, alarm and alarm.Visible, bedColor and bedColor.Visible)
 	local rects = placed.rects
@@ -366,7 +371,7 @@ local function layout()
 	move("Mute", rects.sound)
 	move("BedColorButton", rects.bedColor)
 	if rects.kit then
-		move(kitPanel.Name, rects.kit)
+		move("KitPanel", rects.kit)
 	else
 		local bar = placed.bar
 		grid.CellSize = UDim2.fromOffset(bar.size, bar.size)
@@ -415,6 +420,10 @@ end
 function Interface.onLayout(listener: (HudLayout.Layout) -> ())
 	table.insert(layoutListeners, listener)
 	layoutSoon()
+end
+
+function Interface.inLobby(): boolean
+	return lobby
 end
 
 -- Panels whose coming and going changes where other things fit.
@@ -483,7 +492,7 @@ function Interface.refresh()
 
 	local acting = State.canAct()
 	bottom.Visible = acting
-	kitPanel.Visible = not (playing and me)
+	lobby = not (playing and me)
 	-- Nobody else is in a practice match, and the list would sit on the practice menu.
 	local practising = playing and me ~= nil and match ~= nil and match.practice
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not practising)
@@ -511,9 +520,6 @@ function Interface.refresh()
 	end
 	layout()
 	refreshLive()
-	for id, kitButton in kitButtons do
-		kitButton.BackgroundColor3 = if id == State.kit then ACTIVE else BUTTON
-	end
 
 	shop.refresh()
 end
@@ -537,9 +543,9 @@ function Interface.notice(message: string, color: string?)
 		Size = UDim2.new(1, 0, 0, 22),
 		Text = message,
 		TextColor3 = if color then Color3.fromHex(color) else WHITE,
-		TextStrokeTransparency = 0.5,
 		LayoutOrder = noticeOrder,
 	})
+	TextOutline(line)
 	task.delay(5, function()
 		line:Destroy()
 	end)
@@ -563,10 +569,10 @@ local hitText = text(screen, {
 	Position = UDim2.fromScale(0.5, 0.42),
 	Size = UDim2.fromOffset(80, 30),
 	TextColor3 = Color3.fromHex("FCA5A5"),
-	TextStrokeTransparency = 0.3,
 	TextSize = 22,
 	Text = "",
 })
+TextOutline(hitText, 2)
 local hitCount = 0
 function Interface.showHit(damage: number)
 	hitCount += 1
@@ -579,6 +585,14 @@ function Interface.showHit(damage: number)
 	end)
 end
 
+-- Roblox's chat is pale text on a faint window, which is lost against snow and sky.
+local function darkenChat(chat: ChatWindowConfiguration)
+	chat.BackgroundColor3 = PANEL
+	chat.BackgroundTransparency = 0.3
+	chat.TextStrokeColor3 = Color3.new(0, 0, 0)
+	chat.TextStrokeTransparency = 0
+end
+
 function Interface.start()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	screen.Parent, aimScreen.Parent = playerGui, playerGui
@@ -587,8 +601,15 @@ function Interface.start()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(Interface.refresh)
 	local chat = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
 	if chat then
+		darkenChat(chat)
 		for _, property in { "AbsolutePosition", "AbsoluteSize", "Enabled" } do
 			chat:GetPropertyChangedSignal(property):Connect(layout)
+		end
+	end
+	local input = TextChatService:FindFirstChildOfClass("ChatInputBarConfiguration")
+	if input then
+		for _, property in { "AbsolutePosition", "AbsoluteSize", "Enabled" } do
+			input:GetPropertyChangedSignal(property):Connect(layout)
 		end
 	end
 	Interface.refresh()

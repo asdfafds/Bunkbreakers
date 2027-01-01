@@ -22,6 +22,8 @@ local SEA, SHALLOW, ABYSS, FOAM = "17A3C4", "5FE0D3", "07385C", "E8FBFF"
 local CORAL = { "FF7A85", "FF9F43", "C77DFF" }
 
 local SURFACE = -5.5 -- top of the sea, in cells; players die a little under it (KillBelow)
+local SEA_TILE = 2048 / Config.CellSize -- the longest side a part can have
+local SEA_RINGS = 2 -- tiles out from the middle one
 
 local boxes: { Box } = {}
 local bases: { Base } = {}
@@ -476,9 +478,15 @@ local function faraway(turns: number)
 	end
 end
 
--- The sea: clear turquoise on top of a dark floor, so it reads as deep.
-add(0, c(0, SURFACE - 0.15, 0), c(240, 0.3, 240), SEA, "SmoothPlastic", { transparency = 0.3 })
-add(0, c(0, -9.5, 0), c(240, 0.5, 240), ABYSS, "SmoothPlastic")
+-- The sea: clear turquoise on top of a dark floor, so it reads as deep. Tiles as big as a part can be, side by
+-- side, reach far enough into the haze that no edge shows from any height.
+for x = -SEA_RINGS, SEA_RINGS do
+	for z = -SEA_RINGS, SEA_RINGS do
+		local surface = c(x * SEA_TILE, SURFACE - 0.15, z * SEA_TILE)
+		add(0, surface, c(SEA_TILE, 0.3, SEA_TILE), SEA, "SmoothPlastic", { transparency = 0.3 })
+		add(0, c(x * SEA_TILE, -9.5, z * SEA_TILE), c(SEA_TILE, 0.5, SEA_TILE), ABYSS, "SmoothPlastic")
+	end
+end
 
 for i, team in Config.Teams do
 	local turns = i - 1
@@ -503,8 +511,8 @@ local map: Build.Map = {
 		Ambient = "8A97A3",
 		OutdoorAmbient = "A8C6D8",
 		FogColor = "BDE8F7",
-		Haze = 1,
-		Density = 0.26,
+		Haze = 2,
+		Density = 0.33,
 		Stars = 0,
 	},
 	Boxes = boxes,
