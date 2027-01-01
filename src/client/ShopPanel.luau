@@ -54,7 +54,7 @@ function ShopPanel.create(ui: Ui, close: () -> ())
 
 	-- A layer of its own, or panels added later (practice, for one) cover the tabs and Close and take the clicks.
 	local layer = make("ScreenGui", {
-		Name = "BedWarsPlusShop",
+		Name = "BunkbreakersShop",
 		ResetOnSpawn = false,
 		DisplayOrder = 4,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,

@@ -1,4 +1,4 @@
-# BedWars Plus (working title)
+# Bunkbreakers
 
 A Roblox bed-defense PvP game with more maps and more kits. Status: playable build with nine maps, map voting, the full shop, ghosts and practice mode. See docs/HANDOFF.md for what is tested.
 

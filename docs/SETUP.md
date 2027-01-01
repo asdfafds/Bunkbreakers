@@ -1,7 +1,7 @@
 # Setup and playtesting (Windows)
 
 ## Play it right now
-1. Build or download `BedWarsPlus.rbxl` and open it in Roblox Studio.
+1. Build or download `Bunkbreakers.rbxl` and open it in Roblox Studio.
 2. Check that `Workspace.AuthorityMode` is `Server` in the Properties window.
 3. Press **Play**. A practice match starts after about 5 seconds, even when you're alone.
 4. To test real fights, use Studio's multi-client test with 2 or more players.
@@ -40,7 +40,7 @@ This must run on the PC where Studio is open. A cloud session can't reach Studio
 lune run tests/all       # everything below, plus one test file per feature
 lune run tests/run       # game rules and map layout
 lune run tests/server    # full matches on the real server scripts, in a stand-in for Roblox
-rojo build -o BedWarsPlus.rbxl
+rojo build -o Bunkbreakers.rbxl
 ```
 The second test doesn't cover physics, prediction, the interface or real networking. Those need Studio.
 

@@ -5,8 +5,8 @@ sourcemap.json
 *.rbxl.lock
 *.rbxlx.lock
 .env
-/BedWarsPlus.rbxl
-/BedWarsPlus.rbxlx
+/Bunkbreakers.rbxl
+/Bunkbreakers.rbxlx
 
 # Agent worktrees and playtest tools: on this PC only
 /agent-work/
