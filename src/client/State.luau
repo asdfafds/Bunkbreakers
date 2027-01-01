@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Inventory = require(Shared.Rules.Inventory)
 local Kits = require(Shared.Kits)
+local Profile = require(Shared.Rules.Profile)
 
 export type TeamInfo = { id: string, color: string, bed: boolean, alive: number, upgrades: { [string]: number } }
 export type MatchInfo = {
@@ -23,6 +24,7 @@ local State = {
 	selected = "sword", -- a slot id from State.slots()
 	inventory = Inventory.new(),
 	kit = Kits.Default,
+	profile = nil :: Profile.Data?, -- nil until the server has loaded it
 	match = nil :: MatchInfo?,
 	abilityReadyAt = 0,
 	shopOpen = false,

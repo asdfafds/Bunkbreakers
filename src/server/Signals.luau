@@ -31,5 +31,7 @@ return {
 	BlockPlaced = signal(), -- (cell, kind: string, team: string)
 	BlockBroken = signal(), -- (cell, kind: string, team: string?)
 	InventoryChanged = signal(), -- (player)
+	ProfileLoaded = signal(), -- (player, data: Profile.Data)
+	ProfileChanged = signal(), -- (player, data: Profile.Data)
 	Step = signal(), -- (dt) every frame, in every phase
 }

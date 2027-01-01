@@ -304,10 +304,17 @@ check(phase() == "Ended", "match ended")
 empty(attacker)
 hostile("ended", apart)
 
-step(Config.Match.EndedSeconds + 0.5)
-check(phase() ~= "Playing", "back in the lobby")
+-- Only just back, so that the whole countdown is left for the calls below.
+for _ = 1, Config.Match.EndedSeconds * 10 + 5 do
+	if phase() ~= "Ended" then
+		break
+	end
+	step(0.1)
+end
+check(phase() ~= "Playing" and phase() ~= "Ended", "back in the lobby")
 empty(attacker)
 hostile("lobby", apart)
+check(phase() ~= "Playing", "the lobby calls ended before the next match")
 
 -- Just after leaving
 step(Config.Match.CountdownSeconds + 1)

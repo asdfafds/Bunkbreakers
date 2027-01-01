@@ -18,6 +18,7 @@
 | `Round` | `activeTeam` (nil unless alive in a match), `phase`, `time`, `isPractice`, `bedUp`, `livingCount`, `mode`, `outHandler` |
 | `Roster` | Per-player state: `get(player).inventory`, `equipped`, `tryUse`, `body`, `sendInventory` |
 | `World` | Blocks: `place`, `hit` (needs line of sight), `damage`, `blast`, `at`, `Folders` for raycasts |
+| `Profiles` | Saved progress: `get(player)` (nil until loaded), `update(player, fn)`. Never keep or edit the table yourself |
 | `Ghosts` | Who is a ghost |
 
 After changing an inventory call `Roster.sendInventory(player)`. Clean up everything you create on `Signals.WorldReset`.
