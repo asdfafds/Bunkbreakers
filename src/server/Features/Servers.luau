@@ -186,6 +186,8 @@ function Servers.match(backend: ServerServices.Backend)
 		setup = function(plan)
 			Round.setMap(plan.map)
 			Round.fixedMap = plan.map
+			Round.ranked = plan.kind == "ranked"
+			workspace:SetAttribute("Ranked", Round.ranked)
 		end,
 		hold = function(held)
 			Round.held = held

@@ -31,6 +31,7 @@ local Round = {
 	-- Hooks for separate match servers (Features/Servers). All unused on an ordinary server.
 	held = false, -- true stops a countdown from starting
 	fixedMap = nil :: string?, -- the only map setMap may change to
+	ranked = false, -- true on a match server playing a ranked match; clients see it as workspace's attribute Ranked
 	plan = nil :: (() -> ({ [number]: string }, string))?, -- who is on which team, and the mode
 }
 
