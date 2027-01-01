@@ -28,7 +28,7 @@ local Kits: { [string]: Kit } = {
 	trestle = {
 		Name = "Trestle",
 		Ability = "Catwalk",
-		Description = "Lay 5 of your clay as a walkway ahead.",
+		Description = "Lay up to 5 of your clay as a walkway.",
 		Cooldown = 12,
 		Price = 60,
 	},
